@@ -1,0 +1,20 @@
+.DS_Store
+._*
+
+# Codex credentials and local runtime state
+codex_home/auth.json
+codex_home/history.jsonl
+codex_home/session_index.jsonl
+codex_home/sessions/
+codex_home/archived_sessions/
+codex_home/log/
+codex_home/*.sqlite
+codex_home/*.sqlite-shm
+codex_home/*.sqlite-wal
+codex_home/.tmp/
+codex_home/plugins/.plugin-appserver/
+codex_home/computer-use/Codex Computer Use.app/
+
+# Local packaging outputs, if copied here later
+*.tar.gz
+*.zip

@@ -1,0 +1,148 @@
+[
+  {
+    "id": "2602.03219",
+    "title": "Beyond Quantity: Trajectory Diversity Scaling for Code Agents",
+    "authors": [
+      "Guhong Chen",
+      "Chenghao Sun",
+      "Cheng Fu",
+      "Qiyao Wang",
+      "Zhihong Huang",
+      "Chaopeng Wei",
+      "Guangxu Chen",
+      "Feiteng Fang",
+      "Ahmadreza Argha",
+      "Bing Zhao",
+      "Xander Xu",
+      "Qi Han",
+      "Hamid Alinejad-Rokny",
+      "Qiang Qu",
+      "Binhua Li",
+      "Shiwen Ni",
+      "Min Yang",
+      "Hu Wei",
+      "Yongbin Li"
+    ],
+    "summary": "As code large language models (LLMs) evolve into tool-interactive agents via the Model Context Protocol (MCP), their generalization is increasingly limited by low-quality synthetic data and the diminishing returns of quantity scaling. Moreover, quantity-centric scaling exhibits an early bottleneck that underutilizes trajectory data. We propose TDScaling, a Trajectory Diversity Scaling-based data synthesis framework for code agents that scales performance through diversity rather than raw volume. Under a fixed training budget, increasing trajectory diversity yields larger gains than adding more trajectories, improving the performance-cost trade-off for agent training. TDScaling integrates four innovations: (1) a Business Cluster mechanism that captures real-service logical dependencies; (2) a blueprint-driven multi-agent paradigm that enforces trajectory coherence; (3) an adaptive evolution mechanism that steers synthesis toward long-tail scenarios using Domain Entropy, Reasoning Mode Entropy, and Cumulative Action Complexity to prevent mode collapse; and (4) a sandboxed code tool that mitigates catastrophic forgetting of intrinsic coding capabilities. Experiments on general tool-use benchmarks (BFCL, tau^2-Bench) and code agent tasks (RebenchT, CodeCI, BIRD) demonstrate a win-win outcome: TDScaling improves both tool-use generalization and inherent coding proficiency. We plan to release the full codebase and the synthesized dataset (including 30,000+ tool clusters) upon publication.",
+    "published": "2026-02-03",
+    "categories": [
+      "cs.AI"
+    ],
+    "slug": "trajectory-diversity-scaling-for-code-agents"
+  },
+  {
+    "id": "2605.18703",
+    "title": "EnvFactory: Scaling Tool-Use Agents via Executable Environments Synthesis and Robust RL",
+    "authors": [
+      "Minrui Xu",
+      "Zilin Wang",
+      "Mengyi DENG",
+      "Zhiwei Li",
+      "Zhicheng Yang",
+      "Xiao Zhu",
+      "Yinhong Liu",
+      "Boyu Zhu",
+      "Baiyu Huang",
+      "Chao Chen",
+      "Heyuan Deng",
+      "Fei Mi",
+      "Lifeng Shang",
+      "Xingshan Zeng",
+      "Zhijiang Guo"
+    ],
+    "summary": "Equipping LLMs with tool-use capabilities via Agentic Reinforcement Learning (Agentic RL) is bottlenecked by two challenges: the lack of scalable, robust execution environments and the scarcity of realistic training data that captures implicit human reasoning. Existing approaches depend on costly real-world APIs, hallucination-prone LLM simulators, or synthetic environments that are often single-turn or depend on pre-collected documents. Moreover, synthetic trajectories are frequently over-specified, resembling instruction sequences rather than natural human intents, reducing their effectiveness for RL training. We introduce EnvFactory, a fully automated framework that addresses both challenges. EnvFactory autonomously explores and verifies stateful, executable tool environments from authentic resources, and synthesizes natural multi-turn trajectories through topology-aware sampling and calibrated refinement, producing grounded queries with implicit intents. Using only 85 verified environments across 7 domains, EnvFactory generates 2,575 SFT and RL trajectories. Despite using significantly fewer environments than prior work, which are often 5 times more, EnvFactory achieves superior training efficiency and downstream performance, improving Qwen3-series models by up to +15% on BFCLv3, +8.6% on MCP-Atlas, and +6% on conversational benchmarks including $τ^2$-Bench and VitaBench. By fully automating both environment construction and trajectory synthesis, EnvFactory provides a scalable, extensible, and robust foundation for Agentic RL.",
+    "published": "2026-05-18",
+    "categories": [
+      "cs.CL",
+      "cs.LG"
+    ],
+    "slug": "envfactory-scaling-tool-use-agents-via-executable-environments-synthesis-and-rob"
+  },
+  {
+    "id": "2601.10355",
+    "title": "Unlocking Implicit Experience: Synthesizing Tool-Use Trajectories from Text",
+    "authors": [
+      "Zhihao Xu",
+      "Rumei Li",
+      "Jiahuan Li",
+      "Rongxiang Weng",
+      "Jingang Wang",
+      "Xunliang Cai",
+      "Xiting Wang"
+    ],
+    "summary": "Enabling Large Language Models (LLMs) to effectively utilize tools in multi-turn interactions is essential for building capable autonomous agents. However, acquiring diverse and realistic multi-turn tool-use data remains a significant challenge. In this work, we propose a novel text-based paradigm. We observe that textual corpora naturally contain rich, multi-step problem-solving experiences, which can serve as an untapped, scalable, and authentic data source for multi-turn tool-use tasks. Based on this insight, we introduce GEM, a data synthesis pipeline that enables the generation and extraction of multi-turn tool-use trajectories from text corpora through a four-stage process: relevance filtering, workflow & tool extraction, trajectory grounding, and complexity refinement. To reduce the computational cost, we further train a specialized Trajectory Synthesizer via supervised fine-tuning. This model distills the complex generation pipeline into an efficient, end-to-end trajectory generator. Experiments demonstrate that our GEM-32B achieve a 16.5% improvement on the BFCL V3 Multi-turn benchmark. Our models partially surpass the performance of models trained on τ - bench (Airline and Retail) in-domain data, highlighting the superior generalization capability derived from our text-based synthesis paradigm. Notably, our Trajectory Synthesizer matches the quality of the full pipeline while significantly reducing inference latency and costs.",
+    "published": "2026-01-15",
+    "categories": [
+      "cs.CL"
+    ],
+    "slug": "synthesizing-tool-use-trajectories-from-text"
+  },
+  {
+    "id": "2605.18181",
+    "title": "Scalable Environments Drive Generalizable Agents",
+    "authors": [
+      "Jiayi Zhang",
+      "Fanqi Kong",
+      "Guibin Zhang",
+      "Maojia Song",
+      "Zhaoyang Yu",
+      "Jianhao Ruan",
+      "Jinyu Xiang",
+      "Bang Liu",
+      "Chenglin Wu",
+      "Yuyu Luo"
+    ],
+    "summary": "Generalizable agents should adapt to diverse tasks and unseen environments beyond their training distribution. This position paper argues that such generalization requires environment scaling: expanding the distribution of executable rule-sets that agents interact with, rather than only increasing trajectories or tasks within fixed benchmarks. Current scaling practices largely focus on collecting more experience or broader task sets under fixed interaction rules, leaving agents brittle when underlying interfaces, dynamics, observations, or feedback signals change. The core challenge is therefore a world-level distribution shift: agents need systematic exposure to environments with meaningfully different executable rule-sets. To clarify this challenge, we propose a unified taxonomy that separates trajectory scaling, task scaling, and environment scaling by their primary deliverables and by what changes in the executable rule-set. Building on this taxonomy, we synthesize construction paradigms for scalable environments, contrasting programmatic generators that prioritize controllability and verifiability with generative world models that offer broader coverage and open-endedness. We further outline how environment scaling can be coupled with stateful learning mechanisms, emphasizing learned update rules for cross-environment adaptation. We conclude by discussing alternative perspectives and argue that scalable environments provide the essential substrate for measurable and controllable progress toward robust general agents.",
+    "published": "2026-05-18",
+    "categories": [
+      "cs.AI",
+      "cs.CL"
+    ],
+    "slug": "scalable-environments-drive-generalizable-agents"
+  },
+  {
+    "id": "2606.24597",
+    "title": "Qwen-AgentWorld: Language World Models for General Agents",
+    "authors": [
+      "Yuxin Zuo",
+      "Zikai Xiao",
+      "Li Sheng",
+      "Fei Huang",
+      "Jianhong Tu",
+      "Yuxuan Liu",
+      "Tianyi Tang",
+      "Xiaomeng Hu",
+      "Yang Su",
+      "Qingfeng Lan",
+      "Yantao Liu",
+      "Qin Zhu",
+      "Yinger Zhang",
+      "Bowen Yu",
+      "Haiquan Zhao",
+      "Haiyang Xu",
+      "Jianxin Yang",
+      "Jiayang Cheng",
+      "Junyang Wang",
+      "Lianghao Deng",
+      "Mingfeng Xue",
+      "Tianyi Bai",
+      "Yang Fan",
+      "Yubo Ma",
+      "Yucheng Li",
+      "Zeyu Cui",
+      "Zhihai Wang",
+      "Zhihui Xie",
+      "Zhuorui Ye",
+      "An Yang",
+      "Dayiheng Liu",
+      "Jingren Zhou",
+      "Ning Ding"
+    ],
+    "summary": "A world model predicts environment dynamics based on current observations and actions, serving as a core cognitive mechanism for reasoning and planning. In this work, we investigate how world modeling based on language models can further push the boundaries of general agents. (i) We first focus on building foundation models for agentic environment simulation. We introduce Qwen-AgentWorld-35B-A3B and Qwen-AgentWorld-397B-A17B, the first language world models capable of simulating agentic environments covering 7 domains via long chain-of-thought reasoning. Leveraging more than 10M environment interaction trajectories of 7 domains in real-world environments, we develop Qwen-AgentWorld through a three-stage training pipeline: CPT injects general-purpose world modeling capabilities from the state transition dynamics and augmented professional corpora, SFT activates next-state-prediction reasoning, and RL sharpens simulation fidelity through a tailored framework with hybrid rubric-and-rule rewards. To evaluate language world models, we present AgentWorldBench, a comprehensive benchmark constructed from real-world interactions of 5 frontier models on 9 established benchmarks. Empirical results demonstrate that Qwen-AgentWorld significantly outperforms existing frontier models. (ii) Beyond foundation models, we further investigate two complementary paradigms through which world modeling enhances general agents. First, as a decoupled environment simulator, Qwen-AgentWorld supports scalable and controllable simulation of thousands of real-world environments for agentic RL, yielding gains that surpass real-environment training alone. Second, as a unified agent foundation model, world-model training acts as a highly effective warm-up that improves downstream performance across 7 agentic benchmarks. Code: https://github.com/QwenLM/Qwen-AgentWorld",
+    "published": "2026-06-23",
+    "categories": [
+      "cs.CL"
+    ],
+    "slug": "qwen-agentworld-language-world-models-for-general-agents"
+  }
+]

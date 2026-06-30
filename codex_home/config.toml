@@ -1,0 +1,119 @@
+model = "gpt-5.5"
+model_reasoning_effort = "xhigh"
+
+preferred_auth_method = "apikey"
+model_provider = "xwapi"
+
+notify = ["/Users/lirongqing.8/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
+
+[model_providers.xwapi]
+name = "xwapi"
+base_url = "https://api.ai-edge.xyz/v1"
+wire_api = "responses"
+
+
+
+
+[projects."/Users/lirongqing.8/Downloads"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-05-27/ssh-6-235-93-196-clashon"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-05-28/ssrun-tmux-new-session-d-s"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-05-28/new-chat"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-05-30/new-chat"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-01/ssh-6-5-81-108-media"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-02/ssrun-proxy-run"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-03/ssrun-proxy"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-08/ssrun-proxy-7897-taishan-dev-codex"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/静态住宅ip"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/paper"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-22/s"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-25/mcp-toy"]
+trust_level = "trusted"
+
+[projects."/Users/lirongqing.8/Documents/Codex/2026-06-26/ni-ha"]
+trust_level = "trusted"
+
+[tui.model_availability_nux]
+"gpt-5.5" = 2
+
+[marketplaces.openai-bundled]
+last_updated = "2026-06-29T01:21:50Z"
+source_type = "local"
+source = "/Users/lirongqing.8/.codex/.tmp/bundled-marketplaces/openai-bundled"
+
+[marketplaces.openai-primary-runtime]
+last_updated = "2026-06-26T03:12:34Z"
+source_type = "local"
+source = "/Users/lirongqing.8/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+
+service_tier = "fast"
+[features]
+js_repl = false
+fast_mode = true
+
+
+[mcp_servers.node_repl]
+args = []
+command = "/Applications/Codex.app/Contents/Resources/cua_node/bin/node_repl"
+startup_timeout_sec = 120
+
+  [mcp_servers.node_repl.env]
+  NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
+  NODE_REPL_NODE_MODULE_DIRS = "/Applications/Codex.app/Contents/Resources/cua_node/lib/node_modules"
+  NODE_REPL_NODE_PATH = "/Applications/Codex.app/Contents/Resources/cua_node/bin/node"
+  NODE_REPL_TRUSTED_CODE_PATHS = "/Users/lirongqing.8/.codex"
+  CODEX_HOME = "/Users/lirongqing.8/.codex"
+  NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "59e7bb81812ddd5f102e1d580335166e552c91686b5726218a985b59b4f89ca1"
+  BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
+  NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = "Control the in-app browser in conjunction with the Browser Plugin."
+  NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = "Control the Chrome browser in conjunction with the Chrome Plugin. Prefer this method of controlling Chrome over alternatives (such as Computer Use) unless the user explicitly mentions an alternative."
+  BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
+  BROWSER_USE_CODEX_APP_VERSION = "26.623.42026"
+  CODEX_CLI_PATH = "/Applications/Codex.app/Contents/Resources/codex"
+
+[desktop]
+conversationDetailMode = "STEPS_COMMANDS"
+ambient-suggestions-enabled = false
+followUpQueueMode = "queue"

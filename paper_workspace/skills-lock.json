@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "ai-paper-reader": {
+      "source": "smithery.ai",
+      "sourceType": "well-known",
+      "computedHash": "3bed8119f542c9b6c4e4654dc94973e61703cce220c53bc548ac49235a4d5c79"
+    },
+    "read-arxiv-paper": {
+      "source": "smithery.ai",
+      "sourceType": "well-known",
+      "computedHash": "fbfe8363abc18db544f627d00a69078f2371f2c272c480c2e83d065fc6588b02"
+    }
+  }
+}

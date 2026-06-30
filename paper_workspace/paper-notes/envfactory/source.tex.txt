@@ -1,0 +1,945 @@
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/main.tex =====
+
+\documentclass[11pt, copyright, logo, secondlogo]{template/lark}
+
+\renewcommand{\today}{}  
+\setlength{\headheight}{54pt}
+
+\usepackage[authoryear, sort&compress, round]{natbib}
+\usepackage{bbm}
+\setlength\parindent{0pt}
+
+\usepackage{enumitem}
+\setlist{nosep}
+\usepackage{xspace}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{hyperref}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{cleveref}
+\usepackage{wrapfig}
+\usepackage{makecell}
+\usepackage{multirow}
+\usepackage{fancyvrb}
+\usepackage[normalem]{ulem}
+\usepackage{url}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fontawesome5}
+
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/math_commands.tex =====
+
+
+
+\usepackage{amsmath,amsfonts,bm}
+
+
+\newcommand{\figleft}{{\em (Left)}}
+\newcommand{\figcenter}{{\em (Center)}}
+\newcommand{\figright}{{\em (Right)}}
+\newcommand{\figtop}{{\em (Top)}}
+\newcommand{\figbottom}{{\em (Bottom)}}
+\newcommand{\captiona}{{\em (a)}}
+\newcommand{\captionb}{{\em (b)}}
+\newcommand{\captionc}{{\em (c)}}
+\newcommand{\captiond}{{\em (d)}}
+
+
+\newcommand{\newterm}[1]{{\bf #1}}
+
+
+
+\def\figref#1{figure~\ref{#1}}
+
+\def\Figref#1{Figure~\ref{#1}}
+\def\twofigref#1#2{figures \ref{#1} and \ref{#2}}
+\def\quadfigref#1#2#3#4{figures \ref{#1}, \ref{#2}, \ref{#3} and \ref{#4}}
+
+\def\secref#1{section~\ref{#1}}
+
+\def\Secref#1{Section~\ref{#1}}
+
+\def\twosecrefs#1#2{sections \ref{#1} and \ref{#2}}
+
+\def\secrefs#1#2#3{sections \ref{#1}, \ref{#2} and \ref{#3}}
+
+\def\eqref#1{equation~\ref{#1}}
+
+\def\Eqref#1{Equation~\ref{#1}}
+
+\def\plaineqref#1{\ref{#1}}
+
+\def\chapref#1{chapter~\ref{#1}}
+
+\def\Chapref#1{Chapter~\ref{#1}}
+
+\def\rangechapref#1#2{chapters\ref{#1}--\ref{#2}}
+
+\def\algref#1{algorithm~\ref{#1}}
+
+\def\Algref#1{Algorithm~\ref{#1}}
+\def\twoalgref#1#2{algorithms \ref{#1} and \ref{#2}}
+\def\Twoalgref#1#2{Algorithms \ref{#1} and \ref{#2}}
+
+\def\partref#1{part~\ref{#1}}
+
+\def\Partref#1{Part~\ref{#1}}
+\def\twopartref#1#2{parts \ref{#1} and \ref{#2}}
+
+\def\ceil#1{\lceil #1 \rceil}
+\def\floor#1{\lfloor #1 \rfloor}
+\def\1{\bm{1}}
+\newcommand{\train}{\mathcal{D}}
+\newcommand{\valid}{\mathcal{D_{\mathrm{valid}}}}
+\newcommand{\test}{\mathcal{D_{\mathrm{test}}}}
+
+\def\eps{{\epsilon}}
+
+
+
+\def\reta{{\textnormal{$\eta$}}}
+\def\ra{{\textnormal{a}}}
+\def\rb{{\textnormal{b}}}
+\def\rc{{\textnormal{c}}}
+\def\rd{{\textnormal{d}}}
+\def\re{{\textnormal{e}}}
+\def\rf{{\textnormal{f}}}
+\def\rg{{\textnormal{g}}}
+\def\rh{{\textnormal{h}}}
+\def\ri{{\textnormal{i}}}
+\def\rj{{\textnormal{j}}}
+\def\rk{{\textnormal{k}}}
+\def\rl{{\textnormal{l}}}
+
+\def\rn{{\textnormal{n}}}
+\def\ro{{\textnormal{o}}}
+\def\rp{{\textnormal{p}}}
+\def\rq{{\textnormal{q}}}
+\def\rr{{\textnormal{r}}}
+\def\rs{{\textnormal{s}}}
+\def\rt{{\textnormal{t}}}
+\def\ru{{\textnormal{u}}}
+\def\rv{{\textnormal{v}}}
+\def\rw{{\textnormal{w}}}
+\def\rx{{\textnormal{x}}}
+\def\ry{{\textnormal{y}}}
+\def\rz{{\textnormal{z}}}
+
+
+\def\rvepsilon{{\mathbf{\epsilon}}}
+\def\rvtheta{{\mathbf{\theta}}}
+\def\rva{{\mathbf{a}}}
+\def\rvb{{\mathbf{b}}}
+\def\rvc{{\mathbf{c}}}
+\def\rvd{{\mathbf{d}}}
+\def\rve{{\mathbf{e}}}
+\def\rvf{{\mathbf{f}}}
+\def\rvg{{\mathbf{g}}}
+\def\rvh{{\mathbf{h}}}
+\def\rvu{{\mathbf{i}}}
+\def\rvj{{\mathbf{j}}}
+\def\rvk{{\mathbf{k}}}
+\def\rvl{{\mathbf{l}}}
+\def\rvm{{\mathbf{m}}}
+\def\rvn{{\mathbf{n}}}
+\def\rvo{{\mathbf{o}}}
+\def\rvp{{\mathbf{p}}}
+\def\rvq{{\mathbf{q}}}
+\def\rvr{{\mathbf{r}}}
+\def\rvs{{\mathbf{s}}}
+\def\rvt{{\mathbf{t}}}
+\def\rvu{{\mathbf{u}}}
+\def\rvv{{\mathbf{v}}}
+\def\rvw{{\mathbf{w}}}
+\def\rvx{{\mathbf{x}}}
+\def\rvy{{\mathbf{y}}}
+\def\rvz{{\mathbf{z}}}
+
+
+\def\erva{{\textnormal{a}}}
+\def\ervb{{\textnormal{b}}}
+\def\ervc{{\textnormal{c}}}
+\def\ervd{{\textnormal{d}}}
+\def\erve{{\textnormal{e}}}
+\def\ervf{{\textnormal{f}}}
+\def\ervg{{\textnormal{g}}}
+\def\ervh{{\textnormal{h}}}
+\def\ervi{{\textnormal{i}}}
+\def\ervj{{\textnormal{j}}}
+\def\ervk{{\textnormal{k}}}
+\def\ervl{{\textnormal{l}}}
+\def\ervm{{\textnormal{m}}}
+\def\ervn{{\textnormal{n}}}
+\def\ervo{{\textnormal{o}}}
+\def\ervp{{\textnormal{p}}}
+\def\ervq{{\textnormal{q}}}
+\def\ervr{{\textnormal{r}}}
+\def\ervs{{\textnormal{s}}}
+\def\ervt{{\textnormal{t}}}
+\def\ervu{{\textnormal{u}}}
+\def\ervv{{\textnormal{v}}}
+\def\ervw{{\textnormal{w}}}
+\def\ervx{{\textnormal{x}}}
+\def\ervy{{\textnormal{y}}}
+\def\ervz{{\textnormal{z}}}
+
+
+\def\rmA{{\mathbf{A}}}
+\def\rmB{{\mathbf{B}}}
+\def\rmC{{\mathbf{C}}}
+\def\rmD{{\mathbf{D}}}
+\def\rmE{{\mathbf{E}}}
+\def\rmF{{\mathbf{F}}}
+\def\rmG{{\mathbf{G}}}
+\def\rmH{{\mathbf{H}}}
+\def\rmI{{\mathbf{I}}}
+\def\rmJ{{\mathbf{J}}}
+\def\rmK{{\mathbf{K}}}
+\def\rmL{{\mathbf{L}}}
+\def\rmM{{\mathbf{M}}}
+\def\rmN{{\mathbf{N}}}
+\def\rmO{{\mathbf{O}}}
+\def\rmP{{\mathbf{P}}}
+\def\rmQ{{\mathbf{Q}}}
+\def\rmR{{\mathbf{R}}}
+\def\rmS{{\mathbf{S}}}
+\def\rmT{{\mathbf{T}}}
+\def\rmU{{\mathbf{U}}}
+\def\rmV{{\mathbf{V}}}
+\def\rmW{{\mathbf{W}}}
+\def\rmX{{\mathbf{X}}}
+\def\rmY{{\mathbf{Y}}}
+\def\rmZ{{\mathbf{Z}}}
+
+
+\def\ermA{{\textnormal{A}}}
+\def\ermB{{\textnormal{B}}}
+\def\ermC{{\textnormal{C}}}
+\def\ermD{{\textnormal{D}}}
+\def\ermE{{\textnormal{E}}}
+\def\ermF{{\textnormal{F}}}
+\def\ermG{{\textnormal{G}}}
+\def\ermH{{\textnormal{H}}}
+\def\ermI{{\textnormal{I}}}
+\def\ermJ{{\textnormal{J}}}
+\def\ermK{{\textnormal{K}}}
+\def\ermL{{\textnormal{L}}}
+\def\ermM{{\textnormal{M}}}
+\def\ermN{{\textnormal{N}}}
+\def\ermO{{\textnormal{O}}}
+\def\ermP{{\textnormal{P}}}
+\def\ermQ{{\textnormal{Q}}}
+\def\ermR{{\textnormal{R}}}
+\def\ermS{{\textnormal{S}}}
+\def\ermT{{\textnormal{T}}}
+\def\ermU{{\textnormal{U}}}
+\def\ermV{{\textnormal{V}}}
+\def\ermW{{\textnormal{W}}}
+\def\ermX{{\textnormal{X}}}
+\def\ermY{{\textnormal{Y}}}
+\def\ermZ{{\textnormal{Z}}}
+
+
+\def\vzero{{\bm{0}}}
+\def\vone{{\bm{1}}}
+\def\vmu{{\bm{\mu}}}
+\def\vtheta{{\bm{\theta}}}
+\def\va{{\bm{a}}}
+\def\vb{{\bm{b}}}
+\def\vc{{\bm{c}}}
+\def\vd{{\bm{d}}}
+\def\ve{{\bm{e}}}
+\def\vf{{\bm{f}}}
+\def\vg{{\bm{g}}}
+\def\vh{{\bm{h}}}
+\def\vi{{\bm{i}}}
+\def\vj{{\bm{j}}}
+\def\vk{{\bm{k}}}
+\def\vl{{\bm{l}}}
+\def\vm{{\bm{m}}}
+\def\vn{{\bm{n}}}
+\def\vo{{\bm{o}}}
+\def\vp{{\bm{p}}}
+\def\vq{{\bm{q}}}
+\def\vr{{\bm{r}}}
+\def\vs{{\bm{s}}}
+\def\vt{{\bm{t}}}
+\def\vu{{\bm{u}}}
+\def\vv{{\bm{v}}}
+\def\vw{{\bm{w}}}
+\def\vx{{\bm{x}}}
+\def\vy{{\bm{y}}}
+\def\vz{{\bm{z}}}
+
+
+\def\evalpha{{\alpha}}
+\def\evbeta{{\beta}}
+\def\evepsilon{{\epsilon}}
+\def\evlambda{{\lambda}}
+\def\evomega{{\omega}}
+\def\evmu{{\mu}}
+\def\evpsi{{\psi}}
+\def\evsigma{{\sigma}}
+\def\evtheta{{\theta}}
+\def\eva{{a}}
+\def\evb{{b}}
+\def\evc{{c}}
+\def\evd{{d}}
+\def\eve{{e}}
+\def\evf{{f}}
+\def\evg{{g}}
+\def\evh{{h}}
+\def\evi{{i}}
+\def\evj{{j}}
+\def\evk{{k}}
+\def\evl{{l}}
+\def\evm{{m}}
+\def\evn{{n}}
+\def\evo{{o}}
+\def\evp{{p}}
+\def\evq{{q}}
+\def\evr{{r}}
+\def\evs{{s}}
+\def\evt{{t}}
+\def\evu{{u}}
+\def\evv{{v}}
+\def\evw{{w}}
+\def\evx{{x}}
+\def\evy{{y}}
+\def\evz{{z}}
+
+
+\def\mA{{\bm{A}}}
+\def\mB{{\bm{B}}}
+\def\mC{{\bm{C}}}
+\def\mD{{\bm{D}}}
+\def\mE{{\bm{E}}}
+\def\mF{{\bm{F}}}
+\def\mG{{\bm{G}}}
+\def\mH{{\bm{H}}}
+\def\mI{{\bm{I}}}
+\def\mJ{{\bm{J}}}
+\def\mK{{\bm{K}}}
+\def\mL{{\bm{L}}}
+\def\mM{{\bm{M}}}
+\def\mN{{\bm{N}}}
+\def\mO{{\bm{O}}}
+\def\mP{{\bm{P}}}
+\def\mQ{{\bm{Q}}}
+\def\mR{{\bm{R}}}
+\def\mS{{\bm{S}}}
+\def\mT{{\bm{T}}}
+\def\mU{{\bm{U}}}
+\def\mV{{\bm{V}}}
+\def\mW{{\bm{W}}}
+\def\mX{{\bm{X}}}
+\def\mY{{\bm{Y}}}
+\def\mZ{{\bm{Z}}}
+\def\mBeta{{\bm{\beta}}}
+\def\mPhi{{\bm{\Phi}}}
+\def\mLambda{{\bm{\Lambda}}}
+\def\mSigma{{\bm{\Sigma}}}
+
+
+\DeclareMathAlphabet{\mathsfit}{\encodingdefault}{\sfdefault}{m}{sl}
+\SetMathAlphabet{\mathsfit}{bold}{\encodingdefault}{\sfdefault}{bx}{n}
+\newcommand{\tens}[1]{\bm{\mathsfit{#1}}}
+\def\tA{{\tens{A}}}
+\def\tB{{\tens{B}}}
+\def\tC{{\tens{C}}}
+\def\tD{{\tens{D}}}
+\def\tE{{\tens{E}}}
+\def\tF{{\tens{F}}}
+\def\tG{{\tens{G}}}
+\def\tH{{\tens{H}}}
+\def\tI{{\tens{I}}}
+\def\tJ{{\tens{J}}}
+\def\tK{{\tens{K}}}
+\def\tL{{\tens{L}}}
+\def\tM{{\tens{M}}}
+\def\tN{{\tens{N}}}
+\def\tO{{\tens{O}}}
+\def\tP{{\tens{P}}}
+\def\tQ{{\tens{Q}}}
+\def\tR{{\tens{R}}}
+\def\tS{{\tens{S}}}
+\def\tT{{\tens{T}}}
+\def\tU{{\tens{U}}}
+\def\tV{{\tens{V}}}
+\def\tW{{\tens{W}}}
+\def\tX{{\tens{X}}}
+\def\tY{{\tens{Y}}}
+\def\tZ{{\tens{Z}}}
+
+
+
+\def\gA{{\mathcal{A}}}
+\def\gB{{\mathcal{B}}}
+\def\gC{{\mathcal{C}}}
+\def\gD{{\mathcal{D}}}
+\def\gE{{\mathcal{E}}}
+\def\gF{{\mathcal{F}}}
+\def\gG{{\mathcal{G}}}
+\def\gH{{\mathcal{H}}}
+\def\gI{{\mathcal{I}}}
+\def\gJ{{\mathcal{J}}}
+\def\gK{{\mathcal{K}}}
+\def\gL{{\mathcal{L}}}
+\def\gM{{\mathcal{M}}}
+\def\gN{{\mathcal{N}}}
+\def\gO{{\mathcal{O}}}
+\def\gP{{\mathcal{P}}}
+\def\gQ{{\mathcal{Q}}}
+\def\gR{{\mathcal{R}}}
+\def\gS{{\mathcal{S}}}
+\def\gT{{\mathcal{T}}}
+\def\gU{{\mathcal{U}}}
+\def\gV{{\mathcal{V}}}
+\def\gW{{\mathcal{W}}}
+\def\gX{{\mathcal{X}}}
+\def\gY{{\mathcal{Y}}}
+\def\gZ{{\mathcal{Z}}}
+
+
+\def\sA{{\mathbb{A}}}
+\def\sB{{\mathbb{B}}}
+\def\sC{{\mathbb{C}}}
+\def\sD{{\mathbb{D}}}
+
+
+\def\sF{{\mathbb{F}}}
+\def\sG{{\mathbb{G}}}
+\def\sH{{\mathbb{H}}}
+\def\sI{{\mathbb{I}}}
+\def\sJ{{\mathbb{J}}}
+\def\sK{{\mathbb{K}}}
+\def\sL{{\mathbb{L}}}
+\def\sM{{\mathbb{M}}}
+\def\sN{{\mathbb{N}}}
+\def\sO{{\mathbb{O}}}
+\def\sP{{\mathbb{P}}}
+\def\sQ{{\mathbb{Q}}}
+\def\sR{{\mathbb{R}}}
+\def\sS{{\mathbb{S}}}
+\def\sT{{\mathbb{T}}}
+\def\sU{{\mathbb{U}}}
+\def\sV{{\mathbb{V}}}
+\def\sW{{\mathbb{W}}}
+\def\sX{{\mathbb{X}}}
+\def\sY{{\mathbb{Y}}}
+\def\sZ{{\mathbb{Z}}}
+
+
+\def\emLambda{{\Lambda}}
+\def\emA{{A}}
+\def\emB{{B}}
+\def\emC{{C}}
+\def\emD{{D}}
+\def\emE{{E}}
+\def\emF{{F}}
+\def\emG{{G}}
+\def\emH{{H}}
+\def\emI{{I}}
+\def\emJ{{J}}
+\def\emK{{K}}
+\def\emL{{L}}
+\def\emM{{M}}
+\def\emN{{N}}
+\def\emO{{O}}
+\def\emP{{P}}
+\def\emQ{{Q}}
+\def\emR{{R}}
+\def\emS{{S}}
+\def\emT{{T}}
+\def\emU{{U}}
+\def\emV{{V}}
+\def\emW{{W}}
+\def\emX{{X}}
+\def\emY{{Y}}
+\def\emZ{{Z}}
+\def\emSigma{{\Sigma}}
+
+
+
+\newcommand{\etens}[1]{\mathsfit{#1}}
+\def\etLambda{{\etens{\Lambda}}}
+\def\etA{{\etens{A}}}
+\def\etB{{\etens{B}}}
+\def\etC{{\etens{C}}}
+\def\etD{{\etens{D}}}
+\def\etE{{\etens{E}}}
+\def\etF{{\etens{F}}}
+\def\etG{{\etens{G}}}
+\def\etH{{\etens{H}}}
+\def\etI{{\etens{I}}}
+\def\etJ{{\etens{J}}}
+\def\etK{{\etens{K}}}
+\def\etL{{\etens{L}}}
+\def\etM{{\etens{M}}}
+\def\etN{{\etens{N}}}
+\def\etO{{\etens{O}}}
+\def\etP{{\etens{P}}}
+\def\etQ{{\etens{Q}}}
+\def\etR{{\etens{R}}}
+\def\etS{{\etens{S}}}
+\def\etT{{\etens{T}}}
+\def\etU{{\etens{U}}}
+\def\etV{{\etens{V}}}
+\def\etW{{\etens{W}}}
+\def\etX{{\etens{X}}}
+\def\etY{{\etens{Y}}}
+\def\etZ{{\etens{Z}}}
+
+
+\newcommand{\pdata}{p_{\rm{data}}}
+
+\newcommand{\ptrain}{\hat{p}_{\rm{data}}}
+\newcommand{\Ptrain}{\hat{P}_{\rm{data}}}
+
+\newcommand{\pmodel}{p_{\rm{model}}}
+\newcommand{\Pmodel}{P_{\rm{model}}}
+\newcommand{\ptildemodel}{\tilde{p}_{\rm{model}}}
+
+\newcommand{\pencode}{p_{\rm{encoder}}}
+\newcommand{\pdecode}{p_{\rm{decoder}}}
+\newcommand{\precons}{p_{\rm{reconstruct}}}
+
+\renewcommand{\laplace}{\mathrm{Laplace}} 
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ls}{\mathcal{L}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\emp}{\tilde{p}}
+\newcommand{\lr}{\alpha}
+\newcommand{\reg}{\lambda}
+\newcommand{\rect}{\mathrm{rectifier}}
+\newcommand{\softmax}{\mathrm{softmax}}
+\newcommand{\sigmoid}{\sigma}
+\newcommand{\softplus}{\zeta}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\standarderror}{\mathrm{SE}}
+\newcommand{\Cov}{\mathrm{Cov}}
+
+
+
+\newcommand{\normlzero}{L^0}
+\newcommand{\normlone}{L^1}
+\newcommand{\normltwo}{L^2}
+\newcommand{\normlp}{L^p}
+\newcommand{\normmax}{L^\infty}
+
+\newcommand{\parents}{Pa} 
+
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\Tr}{Tr}
+\let\ab\allowbreak
+
+\definecolor{darkgreen}{RGB}{0,128,0}
+\newcommand{\our}{\textsc{EnvFactory}\xspace}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\blue}[1]{#1}
+
+\title{\our: Scaling Tool-Use Agents via Executable Environments Synthesis and Robust RL}
+
+\author[1,*]{Minrui Xu}
+\author[1,*]{Zilin Wang}
+\author[1]{Mengyi Deng}
+\author[1]{Zhiwei Li}
+\author[1]{Zhicheng Yang}
+\author[1]{Xiao Zhu}
+\author[3]{Yinhong Liu}
+\author[4]{Boyu Zhu}
+\author[1]{Baiyu Huang}
+\author[1]{Chao Chen}
+\author[2]{Heyuan Deng}
+\author[2]{Fei Mi}
+\author[2]{Lifeng Shang}
+\author[2,$\dagger$]{Xingshan Zeng}
+\author[1,5$\dagger$]{Zhijiang Guo}
+
+\affil[1]{LARK, HKUST (GZ)}
+\affil[2]{Huawei Technologies Co., Ltd}
+\affil[3]{University of Cambridge}
+\affil[4]{UCL}
+\affil[5]{HKUST}
+
+\correspondingauthor{Zhijiang Guo(zhijiangguo@hkust-gz.edu.cn), Xingshan Zeng(zeng.xingshan@huawei.com) }
+
+\githubpage{https://github.com/LARK-AI-Lab/EnvFactory}
+
+
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/0_abstract.tex =====
+
+\begin{abstract}
+Equipping LLMs with tool-use capabilities via Agentic Reinforcement Learning (Agentic RL) is bottlenecked by two challenges: the lack of scalable, robust execution environments and the scarcity of realistic training data that captures implicit human reasoning. Existing approaches depend on costly real-world APIs, hallucination-prone LLM simulators, or synthetic environments that are often single-turn or depend on pre-collected documents. Moreover, synthetic trajectories are frequently over-specified, resembling instruction sequences rather than natural human intents, reducing their effectiveness for RL training. We introduce \textbf{\our}, a fully automated framework that addresses both challenges. \our autonomously explores and verifies stateful, executable tool environments from authentic resources, and synthesizes natural multi-turn trajectories through topology-aware sampling and calibrated refinement, producing grounded queries with implicit intents. Using only 85 verified environments across 7 domains, \our generates 2,575 SFT and RL trajectories. Despite using significantly fewer environments than prior work, which are often 5 times more, \our achieves superior training efficiency and downstream performance, improving Qwen3-series models by up to \textbf{+15\%} on BFCLv3, \textbf{+8.6\%} on MCP-Atlas, and \textbf{+6\%} on conversational benchmarks including $\tau^2$-Bench and VitaBench. By fully automating both environment construction and trajectory synthesis, \our provides a scalable, extensible, and robust foundation for Agentic RL.
+\end{abstract}
+
+\begin{document}
+\maketitle
+
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/1_introduction.tex =====
+
+\section{Introduction}
+
+
+
+
+Equipping Large Language Models (LLMs) with tool-use capabilities has significantly expanded the frontier of AI agents~\citep{toollearningsurvey,llmagentsurvey2025}. Interacting with external tools enables real-time information retrieval, precise computation, and complex system orchestration. Early approaches~\citep{toolmind2025,toucan2025} typically rely on \textit{supervised fine-tuning} (SFT) to teach tool-calling formats and interaction patterns, while more work explores \textit{agentic reinforcement learning} (Agentic RL), where agents acquire tool-use policies through trial-and-error interactions with users and executable environments~\citep{FCviaRL2025,searchr12025,retool2025}. Such frameworks typically involve three key components: agents, environments, and users. The interplay between these components is critical for learning effective tool-use abilities. 
+
+The effectiveness of Agentic RL ultimately hinges on two core factors: \textbf{environments} and \textbf{data}. Scalable and executable environments must faithfully capture real-world interaction dynamics while ensuring low-latency and stable execution. Meanwhile, realistic and verified tool-use data, which reflects contextual ambiguity and implicit reasoning, are essential for improving generalization and providing reliable reward signals for stable policy optimization.
+
+However, existing approaches fall short on either fronts. From the environment perspective, prior methods generally fall into three categories. (1) \emph{Production environments}~\citep{toolllm2023,stabletoolbench2025,toucan2025,hardgen2026}, such as real-world APIs or MCPs, provide authentic execution, but remain costly to scale and destabilize RL training due to potential network latency. (2) \emph{Simulated environments}~\citep{simulatingenvironments2025,word2word2026,scalingagentlearningexperience2025} use LLMs to emulate tool behavior, enabling rapid prototyping but often suffering from hallucination, which makes RL training difficult to generalize in real-world application~\citep{languagemodelshallucinate2025,languagemodelsservetextbased2024}. (3) \emph{Synthetic environments} reconstruct tools through sandboxed code, offering a balance between realism and scalability~\citep{autoforge2025,agentscaler2025}. However, existing synthetic methods exhibit several key limitations: some approaches rely solely on stateless environments~\citep{proceduralenvironment2025,feedbackdriven2026}, while others depend on pre-collected documents, which limits their generalization to unseen tool ecosystems~\citep{autoforge2025,agentscaler2025}.
+
+Another gap exists on the data side. In real-world, user requests are often concise and implicit, requiring agents to perform logical inference and contextual reasoning. Capturing such interaction patterns is crucial, as they faithfully reflect real-world usage while introducing richer decision-making challenges for agent training. However existing synthetic trajectories are commonly over-specified to ensure pass rate, explicitly enumerating task requirements and reasoning steps~\citep{magnet2025,toucan2025}. Consequently, these trajectories resemble rigid ``instruction lists'' rather than natural human intents, limiting both their realism and value for training agentic decision-making.
+
+To address these limitations, we propose \textbf{\our}, a fully automated framework that unifies robust environment construction and realistic trajectory generation with topology-aware graph-based guidance. At the environment level, \our autonomously proposes diverse tool-use scenarios and explores authentic online resources, enabling scalable expansion to previously unseen tool ecosystems while preserving strong fidelity to real-world usage. Based on these structured proposals, \our automatically constructs stateful databases and executable tool interfaces, followed by rigorous verification and iterative refinement to ensure robustness. This fully automated pipeline enables the scalable creation of diverse, low-latency, and reliable environments for Agentic RL. 
+
+At the data level, \our addresses the realism gap in existing synthetic trajectories by two strategies: First, a topology-aware sampling strategy recursively resolves logical dependencies during sampling, ensuring that the guided tools form a coherent logical foundation for query generation. Second, a calibrated refining stage injects realistic human communication patterns—including implicit intents and ambiguity—into the generated queries, transforming the rigid ``instruction lists'' into natural human requests.
+
+Using \our, we construct 85 verified environments comprising 842 tools across diverse domains, including \textit{commerce, finance, travel, office, lifestyle, research, and utilities}, as illustrated in Figure~\ref{fig:env_gen}. Building on these environments, we synthesize 1,622 SFT and 953 RL multi-turn, multi-step trajectories for post-training. Despite using significantly fewer environments than concurrent work~\citep{envscaler2026,awm2026}, which are often 5 times more, \our achieves higher training efficiency and stronger downstream performance, improving Qwen3-series models by up to \textbf{15\%} on BFCLv3, \textbf{8.6\%} on the real-world MCP benchmark MCP-Atlas, and \textbf{6\%} on conversational benchmarks, including $\tau^2$-Bench and VitaBench. We summarize our contributions as follow:
+\begin{itemize}[leftmargin=1em, itemsep=1pt, topsep=1pt, parsep=0pt, partopsep=0pt]
+    \item We propose \textbf{\our}, a unified autonomous pipeline for scaling diverse, executable tool environments and synthesizing realistic, verified trajectories for both SFT and RL training.
+    \item We introduce a novel topology-aware sampling algorithm that recursively resolves tool dependencies and synthesizes coherent, natural multi-turn trajectories with implicit intents.
+    \item Extensive experiments highlight the data efficiency of \our and its effectiveness for training agents in complex tool-use environments.
+\end{itemize}
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/2_related_work.tex =====
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/EnvGen.pdf}
+    \caption{\small The left figure presents an overview of \textit{EnvGen}: the Search Agent autonomously proposes and searches for authentic sources; the Code Agent implements the database and code using feedback from the Test Agent; and the Test Agent generates test cases and error reports. The collaboration between three agents construct diverse, verified environments. The right figure displays a sunburst plot of environments , with the inner ring indicating the proportion of each domain they belongs to and the outer ring showing the number of tools for each environment.}
+    \label{fig:env_gen}
+    \vspace{-3mm}
+\end{figure*}
+
+\section{Related Work}
+\label{sec:related_work}
+\noindent\textbf{Environment Scaling for Tool Agents.}
+The tool-augmented LLM agents is deeply tied to the quality of environments. Existing environment construction strategies fall into three paradigms. \textbf{Production environments} employ real-world APIs~\citep{toolllm2023} and MCP servers~\citep{toucan2025} to provide authentic execution. However, they are expensive to scale and suffer from network latency, which destabilizes RL training. \textbf{Simulated environments} leverage LLMs to emulate tool behavior and state dynamics, enabling rapid prototyping~\citep{simulatingenvironments2025,word2word2026,scalingagentlearningexperience2025}. However, they are prone to hallucination and introduce both expense and instability, making them difficult to generalize to real-world application~\citep{languagemodelshallucinate2025,languagemodelsservetextbased2024}. \textbf{Synthetic environments} reconstruct tools and databases through sandbox code generation, offering a practical compromise between realism, scalability, and training stability~\citep{agentscaler2025,autoforge2025,awm2026,envscaler2026,hardgen2026}. However, AutoForge~\citep{autoforge2025} and AgentScaler~\citep{agentscaler2025} rely on pre-collected tools or documentation, EnvScaler~\citep{envscaler2026} builds on existing task sets, and AWM~\citep{awm2026} starts from abstract scenario seeds, rather than directly recovering real online tool ecosystems. In contrast, \our autonomously discovers tools from authentic online resources, eliminating reliance on pre-curated specifications. By automatically constructing stateful databases and executable tool interfaces with rigorous verification, \our delivers scalable, robust environments grounded in real-world tool ecosystems.
+
+
+\noindent\textbf{Dependency Tool Graph.}
+Sequential tool-use queries often involve strong dependencies among tools, making it challenging for LLMs to generate realistic trajectories directly~\citep{trajectorybench2025,sitgraph2026,gap2025}. A common solution constructs a directed dependency graph over available tools and samples valid sequences via graph traversal. Tool graphs are typically built using either (1) semantic similarity matching between tool parameters and descriptions~\citep{gtool2025,toolflow2025}, which is efficient but may miss implicit logical relationships; or (2) LLM-based reasoning to infer dependencies~\citep{agentscaler2025}, which is more flexible but computationally expensive and potentially inconsistent. Once constructed, these graphs are commonly traversed via naive random walks~\citep{magnet2025,sog2025}, which often fail to fully resolve dependencies---particularly when a tool requires outputs from multiple preceding tools. In contrast, our approach combines semantic matching with LLM-augmented refinement for graph construction, and introduces a topology-aware sampling strategy that recursively resolves unsatisfied input dependencies before tool selection. More related work is discussed at Appendix~\ref{appendix:related}.
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/3_method.tex =====
+
+\section{Method}
+\label{Method}
+
+
+%% MISSING OR SEEN: sections/3.0_problem_setup
+
+
+
+%% MISSING OR SEEN: sections/3.1_env_gen
+
+
+
+%% MISSING OR SEEN: sections/3.2_tool_graph
+
+
+
+%% MISSING OR SEEN: sections/3.3_query_gen
+
+
+
+%% MISSING OR SEEN: sections/3.4_reward
+
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/4_experiments.tex =====
+
+\section{Experiments and Analysis}
+\label{experiments}
+\subsection{Setup}
+\label{sec:experiment-setup}
+
+\noindent\textbf{Data Statistics.}
+We construct 85 diverse MCP environments spanning seven domains: commerce, finance, travel, office, lifestyle, research, and utilities. From these environments, we synthesize 1,622 conversations for SFT trajectories and 953 conversations for RL trajectories. On average, each conversation comprises 4.82 turns, with each turn containing 3.29 steps—including both tool calls and user interactions. Further details are provided in Figure~\ref{fig:data_statistic}.
+
+\noindent\textbf{Baselines and Benchmarks.}
+We adopt Qwen3-(1.7B, 4B, 8B)~\citep{qwen3technicalreport2025} as training backbones. For baseline comparison, we directly use available checkpoints from AWM~\citep{awm2026} and EnvScaler~\citep{envscaler2026}, two concurrent work on tool-use trajectory synthesis. Evaluation is conducted on BFCL v3~\citep{bfcl2025}, $\tau^2$-Bench~\citep{tau2bench2025}, VitaBench~\citep{vitabench2025}, and MCP-Atlas~\citep{mcpatlas2026}.
+
+Further details are provided in Appendix~\ref{appendix:implementation_details}.
+
+\noindent\textbf{Implementation Details.}
+Our training pipeline consists of: \textit{Stage 1}: SFT initialized with user interaction trajectories; \textit{Stage 2}: RL training uses only tool-call trajectories. We perform SFT using LlamaFactory~\citep{llamafactory2024} and RL using VeRL~\citep{verl2024} with GRPO~\citep{deepseekmath2024}. 
+
+Details are provided in Appendix~\ref{appendix:implementation_details}.
+
+
+\subsection{Main Results}
+
+
+%% MISSING OR SEEN: tables/experiment_all
+
+Table~\ref{tab:experiment_all} presents a comprehensive comparison across four benchmarks and strong baselines. 
+
+
+\noindent\textbf{SFT Cold Start Delivers the Largest Relative Gains.}
+Supervised fine-tuning on our automatically generated trajectories alone yields substantial improvements across diverse tool-use benchmarks. On BFCL multi-turn evaluation, \our (SFT) improves Qwen3-1.7B from 16.75 to 23.25 and Qwen3-4B from 33.50 to 44.25. Similar gains are observed on $\tau^2$-Bench, where Qwen3-1.7B improves from 14.61 to 15.57, while Qwen3-4B achieves a strong gain on the challenging retail domain (38.60 $\rightarrow$ 47.37). The improvements further generalize to more challenging benchmarks. On MCP-Atlas, pass rates nearly double across all model scales, e.g., from 4.12 to 7.90 for Qwen3-4B and from 5.15 to 8.25 for Qwen3-8B. On VitaBench, Qwen3-1.7B improves from 1.33 to 6.33, while Qwen3-4B improves from 7.67 to 11.33. Overall, \our (SFT) consistently improves average performance across all model scales, demonstrating that our synthesized trajectories provide an effective cold-start signal for scalable tool-use learning.
+
+\noindent\textbf{RL after SFT Further Unlocks Tool-Use Capability.}
+Building on the strong SFT initialization, RL training consistently yields further gains across nearly all benchmarks and model scales.
+
+Compared with \our (SFT), the full \our improves the overall score from 18.60 to 19.74 for Qwen3-1.7B, from 27.29 to 30.77 for Qwen3-4B, and from 30.82 to 33.40 for Qwen3-8B. The improvements are particularly evident on challenging interactive benchmarks. On VitaBench, Qwen3-4B improves from 11.33 to 16.00, while on MCP-Atlas, Qwen3-8B substantially improves pass rate from 8.25 to 13.75 and mean coverage from 22.86 to 25.98. Similar gains are observed on BFCL multi-turn evaluation, where Qwen3-4B improves from 44.25 to 48.50 and Qwen3-8B from 46.50 to 49.00. These results suggest that SFT provides strong foundational tool-use behaviors and RL further enhances 
+
+reasoning and execution robustness.
+
+\noindent\textbf{Strong Generalization Across Benchmark Types.}
+\our demonstrates consistent improvements across both conversational benchmarks ($\tau^2$-Bench and VitaBench) and non-conversational benchmarks (BFCL and MCP-Atlas). On conversational benchmarks, Qwen3-4B improves from 25.25 to 30.13 on $\tau^2$-Bench and from 7.67 to 16.00 on VitaBench, while Qwen3-8B achieves the best conversational performance with 33.67 and 18.67, respectively. At the same time, \our substantially improves non-conversational tool-use capability, boosting BFCL multi-turn accuracy from 33.50 to 48.50 for Qwen3-4B and achieving the best MCP-Atlas results with a 13.75 pass rate and 25.98 mean coverage on Qwen3-8B. These results demonstrate that \our generalizes effectively across both conversational interaction and compositional tool-execution settings.
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/5_ablation.tex =====
+
+
+\subsection{Effect of the Environments Scaling}
+\begin{figure*}[h]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_bfcl_scaling_efficiency.pdf}
+    \caption{\small Environment scaling and resource efficiency analysis on BFCL-v3. (a) BFCL-v3 multi-turn average performance under different numbers of environments across Qwen3-1.7B, Qwen3-4B, and Qwen3-8B. (b) Resource efficiency comparison on Qwen3-4B, where the x-axis denotes the number of environments, the y-axis denotes the total number of training tasks, and the marker label reports the BFCL-v3 multi-turn average score.}
+    \label{fig:env_scaling}
+\end{figure*}
+
+
+
+
+
+Figure~\ref{fig:env_scaling} studies how the number of executable environments affects tool-use learning in \our. To evaluate scaling behavior, we construct two additional training subsets with 50 and 75 randomly sampled environments, respectively, and perform the same SFT+RL training procedure on each subset. As shown in Figure~\ref{fig:env_scaling}(a), increasing the environment pool consistently improves BFCL-v3 multi-turn performance across Qwen3-1.7B, Qwen3-4B, and Qwen3-8B. This trend indicates that broader environment coverage exposes the model to more diverse tool schemas, state transitions, and multi-step interaction patterns, improving generalization to unseen tool-use tasks. The scaling curve also shows a diminishing-return pattern: the gain from 50 to 75 environments is larger than that from 75 to 85 environments, suggesting that later additions may contain more overlapping tool logic or task structures. Figure~\ref{fig:env_scaling}(b) further shows that \our achieves stronger BFCL-v3 multi-turn performance while using only 85 environments and 2,575 training tasks, far fewer than the baselines. This result suggests that verified stateful environments and dependency-aware trajectories provide effective supervision and reward signals from a compact training set.
+
+
+\subsection{Ablation Study}
+
+
+\begin{table}[H]
+\centering
+
+
+%% MISSING OR SEEN: tables/ablation_rl
+
+\hfill
+
+
+%% MISSING OR SEEN: tables/refine_stage
+
+\end{table}
+
+\noindent\textbf{Experiment Results on Direct RL.} \par
+\noindent We examine whether \our-generated trajectories can directly support RL training without an SFT cold-start phase. As shown in Table~\ref{tab:ablation_rl}, direct RL improves several interactive benchmarks, such as BFCL multi-turn accuracy for \our-4B (33.50 to 41.38) and $\tau^2$-Bench for \our-1.7B (14.67 to 18.28).
+However, these gains are smaller and less stable than RL after SFT, indicating that SFT initialization remains important for stable policy optimization.
+
+
+\noindent\textbf{Effects of the Refinement Stage.} 
+To study the impact of the refinement stage in query generation, we synthesize 250 SFT trajectories with and without refinement, respectively. Table~\ref{tab:refinement_effect} shows that refined trajectories consistently outperform unrefined ones, especially on ambiguous settings such as \texttt{Miss-Func} and \texttt{Miss-Param}. This suggests that refinement improves query ambiguity calibration and provides higher-quality supervision.
+
+
+\begin{wrapfigure}{r}{0.60\textwidth}
+\vspace{-1.0em}
+    \centering
+    \includegraphics[width=\linewidth]{figures/reward_weighting.png}
+    \vspace{-2mm}
+    \caption{\small Ablation results on BFCL-v3 under different trajectory reward weights.}
+    \label{fig:reward_weighting}
+\vspace{-1.0em}
+\end{wrapfigure}
+\noindent\textbf{Effects of the Reward Weighting Coefficient.} 
+
+We conduct an ablation over the trajectory-based reward weighting coefficient $\alpha \in \{0, 0.3, 0.5, 0.7, 1.0\}$ on BFCL while fixing the length penalty coefficient $\gamma$. Figure~\ref{fig:reward_weighting} shows that relying only on state-based reward ($\alpha=0$) or only on trajectory matching ($\alpha=1.0$) degrades performance. Balanced weighting performs better, with $\alpha=0.5$ achieving the best peak accuracy of $41.38\%$. Removing either reward component altogether hurts performance, indicating that both trajectory fidelity and state equivalence are necessary for effective RL training.
+
+
+
+
+
+
+
+
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/6_conclusion.tex =====
+
+\section{Conclusion}
+We presented \our, a fully automated framework that addresses two critical bottlenecks in Agentic RL for tool-use: the lack of scalable, verifiable environments and the scarcity of realistic, implicitly-reasoned training trajectories. Unlike prior approaches that rely on costly production APIs, hallucination-prone simulators, or static synthetic environments, \our autonomously constructs verified, stateful environments by exploring real-world online resources and recursively resolving logical dependencies among tools. It further bridges the realism gap by transforming over-specified instruction lists into natural human-like requests through calibrated refinement that injects implicit intents and ambiguity. 
+
+Experimental results show that \our consistently outperforms strong baselines in both training efficiency and downstream performance, while requiring significantly fewer synthetic environments and samples. 
+
+
+
+\clearpage
+
+\bibliography{main}
+\bibliographystyle{abbrvnat}
+
+\clearpage
+
+\appendix
+
+
+%% ===== FILE: /Users/lirongqing.8/.cache/nanochat/knowledge/2605.18703/sections/appendix.tex =====
+
+\section{Broader Impact}
+\label{appendix:impact}
+This work introduces a framework for the automated construction of executable environments and realistic trajectories, significantly lowering the barrier for developing robust AI agents capable of complex tool-use. By providing a scalable alternative to costly production APIs and hallucination-prone simulations, our approach facilitates the democratization of Agentic RL research, enabling a broader range of researchers to train agents in diverse, high-fidelity domains such as finance, research, and office automation. Furthermore, by injecting realistic human communication patterns—such as implicit intents and ambiguity—into synthetic data, this research moves AI agents closer to safe and effective real-world deployment, ensuring they can better interpret and act upon human needs.
+
+However, the automation of agent training and environment synthesis carries potential risks that necessitate responsible oversight. The ability to rapidly generate executable tool-use ecosystems could be misused to simulate and automate malicious activities, such as large-scale fraudulent financial transactions or sophisticated phishing campaigns, if applied to sensitive domains without safeguards. Additionally, since the framework relies on online resources and LLM-guided proposals, it may inadvertently encode or amplify biases present in its source data or underlying models. To mitigate these risks, we have documented our dataset and environment construction process transparently, released our artifacts under restrictive licenses to prevent misuse, and encourage the integration of rigorous safety constraints within the synthesized environments to ensure that agents remain aligned with ethical and legal standards.
+
+
+\section{Limitations}
+\label{sec:limitations}
+
+\our uses the MCP as its tool interface. The MCP servers we design are stateful: write‑capable tools can modify a shared environment database, which forces strict session isolation to prevent cross‑contamination. As a result, each conversation requires a dedicated transport connection to the target servers, constraining the degree of parallel tool invocation and creating a throughput bottleneck during large‑scale data synthesis. We mitigate this limitation by implementing an asynchronous synthesis pipeline that executes many isolated sessions concurrently, thereby maximizing overall generation efficiency despite the per‑connection requirement.
+
+
+
+
+
+\section{LLM Usage Declaration}
+\label{appendix:llmusage}
+This manuscript uses LLMs strictly for the purpose of language editing and textual polishing to enhance presentation quality. We declare that the novel ideas, methodological framework, experimental execution, and data analysis are the original work of the authors. All content modified by AI tools has been carefully reviewed and validated by the authors to ensure accuracy.
+
+\section{Compute Usage}
+\label{appendix:compute_usage}
+\noindent\textbf{GPU Usage.}
+We report the GPU resources required for each stage of our pipeline. 
+For SFT data synthesis, we deploy \texttt{Qwen3-30B-A3B-Thinking-2507} on $2\times 80$GB GPUs to generate data and distill reasoning processes. Synthesizing 1,000 multi-turn, multi-step trajectories requires approximately $20$ GPU hours.
+
+For SFT training, we fine-tune \texttt{Qwen3-4B} for $3$ epochs using LlamaFactory~\citep{llamafactory2024} on $8\times 80$GB GPUs, which consumes around $10$ GPU hours.
+
+For RL training, we train \texttt{Qwen3-4B} for $10$ epochs using VeRL~\citep{verl2024} on $8\times 80$GB GPUs, requiring approximately $20$ GPU hours.
+
+\noindent\textbf{Token Usage.}
+\label{appendix:token_usage}
+\our can autonomously scale up environments and data generation. The table below summarizes our token consumption across different stages. We note that trajectory synthesis supports asynchronous generation, enabling efficient scaling: synthesizing 1,000 multi-turn, multi-step trajectories takes roughly $20$ hours (approximately $1.2$ minutes per conversation).
+
+
+%% MISSING OR SEEN: tables/token_consumption
+
+
+\section{Additional Related Work}
+\label{appendix:related}
+\paragraph{Reinforcement Learning for LLMs.} Reinforcement Learning (RL) has become a cornerstone of LLM post-training. Following the early adoption of reward-model-based pipelines \citep{ouyang2022training}, Direct Preference Optimization \citep{Rafailov2023} streamlined this process by directly leveraging pairwise preference data. More recently, Reinforcement Learning with Verifiable Rewards (RLVR) has significantly pushed the boundaries of downstream performance in mathematics, coding, and agentic tasks. A prominent example is GRPO \citep{shao2024deepseekmath}, which optimizes LLMs at the group level by aggregating multiple outputs to provide diverse preference signals, thereby improving generalization. To achieve more fine-grained optimization, TreeRPO \citep{yang2025treerpo} extends GRPO by replacing sparse, trajectory-level rewards with tree-sampled, step-level dense rewards to better guide intermediate reasoning steps.
+
+Despite these advancements, the fundamental mechanics of RLVR remain under scrutiny. Notably, \citet{yue2025does} questioned whether RLVR truly expands a base model's intrinsic capabilities, demonstrating through experiments that it fails to improve Pass@k—a metric tightly coupled with an LLM's reasoning upper bound. This limitation is often attributed to a rapid decline in model output entropy during the early stages of RLVR training, which stifles sustained exploration later on \citep{gao2025one,zhu2025surprising}. To mitigate this exploration collapse, SvS \citep{liang2025beyond} introduces a self-play-style problem augmentation strategy that enhances training data diversity, successfully stabilizing entropy and significantly boosting Pass@k performance. Alternatively, DARS \citep{yang2025depth} addresses these training biases through difficulty-adaptive rollout sampling combined with large-batch training, ultimately delivering robust improvements in both Pass@1 and Pass@k reasoning performance.
+
+\section{Implementation Details}
+\label{appendix:implementation_details}
+
+\noindent\textbf{Data Synthesis Setup.} In the \textbf{EnvGen} pipeline of \our, we primarily leverage Kimi-K2-Thinking~\citep{kimik2technicalreport2025} to propose, draft, construct, and verify MCP environments. For the \textbf{QueryGen} pipeline, we employ DeepSeek-V3.2-Chat~\citep{deepseekv32technicalreport2025} for RL tool-use trajectories generation, while utilizing Qwen3-30B-A3B-Thinking-2507~\citep{qwen3technicalreport2025} SFT tool-use trajectories synthesis to distill the thinking process for SFT.
+
+\noindent\textbf{Reinforcement Learning Setup.} 
+We employ Group Relative Policy Optimization (GRPO)~\citep{deepseekmath2024} implemented with the Verl framework~\citep{verl2024}. Training is conducted on $8 \times 80\,\text{GB}$ GPUs using a learning rate of $1 \times 10^{-6}$, rollout size of $8$, and batch size of $256$. We set the maximum trajectory length to $16$k tokens and the maximum generation length to $4$k tokens, and train for $10$ epochs. For RL training, each interaction turn is treated as an individual training sample.
+
+\noindent\textbf{Supervised Fine-Tuning Setup.} 
+We perform SFT using LlamaFactory~\citep{llamafactory2024} on $8 \times 80\,\text{GB}$ GPUs with a learning rate of $1 \times 10^{-6}$ and batch size of $256$, training for $3$ epochs. For subsequent RL training, we initialize from the checkpoint saved after the first SFT epoch. During SFT data construction, each tool-call or user-interaction step is treated as a separate training sample together with its associated reasoning trace. Failed tool calls are filtered out from the training data.
+
+\noindent\textbf{Evaluation Setup.} 
+During inference, we leverage the SGLang framework~\citep{sglang2024}. 
+We set the sampling temperature to $0$ for non-thinking models and $0.7$ for thinking models, with tensor parallelism (TP) set to $2$ by default. 
+For the user and evaluator agents in $\tau^2$-Bench and VitaBench, we employ DeepSeek-V3.2-Chat~\citep{deepseekv32technicalreport2025}.
+
+\noindent\textbf{MCP-Atlas Setup.}
+Due to network connectivity constraints, our evaluation of MCP-Atlas uses a subset comprising 30 of 36 servers and 291 of 500 tasks. The following servers are excluded: \texttt{mongodb}, \texttt{oxylabs}, \texttt{brave-search}, \texttt{wikipedia}, \texttt{slack}, and \texttt{google-workspace}.
+
+\noindent\textbf{Simulated User Details.}
+\label{appendix:user}
+To instantiate a faithful simulation of tool-use scenarios, we first classify available MCP tools into \textit{user tools} and \textit{assistant tools} via LLM-based categorization. User tools comprise operations that are either: (i) \textit{confidential or sensitive} (e.g., \texttt{login}, \texttt{reset\_password}), or (ii) \textit{physically constrained} (e.g., \texttt{restart\_engine}). These tools require direct user authorization or physical presence and cannot be autonomously executed by the agent.
+
+We then construct a simulated user by conditioning an LLM on three contextual inputs: (a) the narrative scenario, (b) the dialogue history, and (c) the current database state. To ensure realistic behavior, we constrain the user's knowledge to \textit{external parameters} identified in Section~\ref{sec:internal_external_param}---information that human users can realistically provide (e.g., personal preferences, location, time constraints). This prevents the simulated user from accessing \textit{internal parameters} (e.g., system-generated IDs, backend state) that would be unavailable to actual users, thereby avoiding implausible responses such as verbatim recitation of complex internal identifiers.
+
+
+\section{Data Statistic}
+
+
+%% MISSING OR SEEN: tables/stat_compare
+
+\begin{figure*}[h]
+    \centering
+    \includegraphics[width=0.99\textwidth]{figures/data_statistic.pdf}
+    \caption{Distribution of conversation statistics. (a) Number of total steps per turn. (b) Number of turns per conversation. (c) Number of tool calls steps and user interactions per turn respectively.}
+    \label{fig:data_statistic}
+\end{figure*}
+
+
+\section{Algorithms}
+\label{appendix:algorithm}
+Our topology-aware sampling strategy ensures execution feasibility by guaranteeing all required inputs $\mathcal{I}(v)$ of each sampled tool $v$ are satisfied before inclusion—addressing a key limitation of naive random walks. Operating on the directed dependency graph $G=(V,E)$ (Section~\ref{sec:topology_sampling}), the algorithm proceeds in two phases for each node $v$:
+
+\noindent\textbf{Backward dependency resolution.}
+Before adding $v$ to the visited set $\hat{V}$, the algorithm recursively resolves unsatisfied inputs via \texttt{SAMPLEPRIORS}. A parameter $p_i \in \mathcal{I}(v)$ is valid if: (1) optional (has schema default), (2) user-providable per LLM classification, or (3) already produced by some $u \in \hat{V}$ where $p_i \in \mathcal{O}(u)$. Invalid parameters trigger backward traversal to uniformly sample a producer tool $u$ satisfying $(u \rightarrow v) \in E$ and $p_i \in \mathcal{O}(u)$, with recursion depth capped at $D_{\max}=3$. A stochastic override ($p=0.1$) occasionally introduces additional priors for valid parameters to enhance trajectory diversity.
+
+\noindent\textbf{Forward expansion.}
+Once all dependencies are resolved and incorporated into $\hat{V}$, $v$ is added to $\hat{V}$ and the algorithm samples one outgoing neighbor from $N(v) = \{u \mid (v \rightarrow u) \in E\}$ for subsequent processing.
+
+
+%% MISSING OR SEEN: algorithm/topology_aware_sampling
+
+
+
+%% MISSING OR SEEN: algorithm/sample_priors
+
+
+
+\section{Prompts}
+\label{appendix:prompts}
+\subsection{Prompts for EnvGen}
+
+
+%% MISSING OR SEEN: prompts/toolgenerater
+
+
+
+%% MISSING OR SEEN: prompts/scenariogen
+
+
+
+%% MISSING OR SEEN: prompts/scenario_validater
+
+
+
+%% MISSING OR SEEN: prompts/toolreviser
+
+\subsection{Prompts for ToolGraph}
+
+
+%% MISSING OR SEEN: prompts/toolgraph
+
+\subsection{Prompts for QueryGen}
+
+
+%% MISSING OR SEEN: prompts/querygen_user
+
+
+
+%% MISSING OR SEEN: prompts/querygen_assistant
+
+
+
+%% MISSING OR SEEN: prompts/querygen_plan
+
+
+
+%% MISSING OR SEEN: prompts/querygen_generate
+
+
+\end{document}

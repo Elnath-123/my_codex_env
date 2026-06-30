@@ -1,0 +1,1140 @@
+===== Page 1 =====
+
+Beyond Quantity: Trajectory Diversity Scaling for Code Agents
+Guhong Chen1,2*†, Chenghao Sun1*, Cheng Fu2*, Qiyao Wang1,2, Zhihong Huang1,2,
+Chaopeng Wei1, Guangxu Chen1, Feiteng Fang1, Ahmadreza Argha4, Bing Zhao3,
+Xander Xu3, Qi Han3, Hamid Alinejad-Rokny4, Qiang Qu1, Binhua Li2,
+Shiwen Ni1,5‡, Min Yang1,5‡, Hu Wei3‡, Yongbin Li2, Yu Ding2,
+1SIAT, CAS 3Alibaba Group 4UNSW Sydney 5SUAT
+2Qoder
+{gh.chen2, sw.ni}@siat.ac.cn
+Abstract
+Problem : Custom MCP Tool-Use
+Poor generalization
+Use the given
+As code large language models (LLMs) evolve tool set to … Unstable workflows
+into tool-interactive agents via the Model Con- Real-world MCP tools are
+long-tail and modular
+text Protocol (MCP), their generalization is Code Agent
+increasingly limited by low-quality synthetic Existing : Quantity Scaling Ours : Diversity Scaling
+data and the diminishing returns of quantity
+scaling; moreover, quantity-centric scaling ex- Domain Mode
+Data-hungry Coverage Diversity
+hibits an early bottleneck that underutilizes
+Costly Structural
+trajectory data. We propose TDScaling, a Depth
+Trajectory Diversity Scaling-based data syn-
+thesis framework for code agents that scales
+Better Generalization
+performance through diversity rather than raw
+Less Data, Stronger Coverage
+volume. Moreover, TDScaling is more data-
+Scales quantity, not coverage Scales Diversity
+efficient: under a fixed training budget, in-
+creasing trajectory diversity yields larger gains Figure 1: Contrast between Existing Quantity Scal-
+than adding more trajectories, improving the ing and our Diversity Scaling. Instead of relying on
+performance–cost trade-off for agent training.
+costly, data-hungry expansion, our approach optimizes
+TDScaling integrates four innovations: (1) a
+for trajectory diversity. This strategy addresses the poor
+Business Cluster mechanism that captures real-
+generalization of Code Agents in custom MCP envi-
+service logical dependencies; (2) a Blueprint-
+ronments, achieving stronger robustness with a smaller,
+driven multi-agent paradigm that enforces tra-
+high-quality dataset.
+jectory coherence; (3) an adaptive evolution
+mechanism that steers synthesis toward long-
+tail scenarios using Domain Entropy, Reason- 1 Introduction
+ing Mode Entropy, and Cumulative Action
+Complexity to prevent mode collapse; and (4) Software engineering is being reshaped by tool-
+a sandboxed code tool that mitigates catas- interactive agents. With protocols such as the
+trophic forgetting of intrinsic coding capabil- Model Context Protocol (MCP) (Anthropic, 2024),
+ities. Experiments on general tool-use bench-
+code large language models (LLMs) are moving
+marks (BFCL, τ 2-Bench) and code agent tasks
+beyond static generation toward agents that can
+(RebenchT, CodeCI, BIRD) demonstrate a win–
+invoke, compose, and debug external utilities. In
+win outcome: TDScaling improves both tool-
+practice, strong developers succeed by coordinat-
+use generalization and inherent coding profi-
+ciency. Crucially, we show that trajectory diver- ing a heterogeneous tool ecosystem; likewise, the
+sity scaling attains a substantially higher perfor- competitiveness of next-generation coding agents
+mance ceiling than quantity scaling, establish- depends not only on producing syntactically cor-
+ing a resource-efficient paradigm for training
+rect code, but on selecting and composing tools un-
+robust code agents under data bottlenecks. 1
+der evolving specifications and failures (Yao et al.,
+2022; Schick et al., 2023).
+*Equal contribution.
+†Work was done when interned at Qoder. However, current training paradigms face a bot-
+‡Corresponding authors: Shiwen Ni, Min Yang, and Hu tleneck in generalizing to diverse or dynamically
+Wei. registered tools. While models such as Qwen-
+1We plan to open-source all components that can be pub-
+Coder (Hui et al., 2024) are strong at algorith-
+licly released, subject to licensing, privacy, and internal policy
+constraints. mic logic, their performance degrades on unfa-
+6202
+beF
+9
+]IA.sc[
+2v91230.2062:viXra
+
+
+===== Page 2 =====
+
+miliar tool interfaces and interaction patterns. In combining standard tool invocations with program-
+practice, these failures concentrate in long-horizon matic reasoning strengthens verification and mit-
+interactions—tool selection, composition, and error igates catastrophic forgetting of intrinsic coding
+recovery—where agents must interpret new spec- ability that can arise during tool tuning.
+ifications and adapt actions on the fly. This gap Experiments on general tool-use benchmarks
+suggests that many models rely on parametric re- (BFCL, τ 2-Bench) and agentic coding tasks
+call of known APIs (Patil et al., 2024; Qin et al., (RebenchT, CodeCI, BIRD) show a win–win ef-
+2023) instead of robust in-context reasoning over fect: TDScaling improves both tool-use general-
+new tool specifications (Li et al., 2023b). ization and inherent coding proficiency. In partic-
+A common response is to scale synthetic ular, TDScaling enables Qwen3-Coder-30B-A3B
+data quantity, but quantity-centric scaling often to reach performance comparable to 480B-scale
+yields diminishing returns. Existing datasets (Qin models on these evaluations. Moreover, our anal-
+et al., 2023; Chen et al., 2025) can be domain- ysis shows that diversity scaling achieves a higher
+homogeneous and dominated by simple, repetitive performance ceiling than quantity scaling, offer-
+interactions. Increasing the volume of such low- ing a more resource-efficient paradigm for training
+entropy trajectories does not adequately cover long- robust code agents.
+tail behaviors (e.g., nested tool calls, exception Our main contributions are as follows:
+handling, and recovery), leading to an early per-
+• We present TDScaling, a diversity-first syn-
+formance ceiling. This matters because MCP-style
+thesis paradigm for code agents, and empiri-
+environments continually introduce new tools and
+cally establish that diversity scaling surpasses
+evolving schemas, so agents that cannot generalize
+quantity scaling in attainable performance
+beyond seen APIs remain brittle and difficult to
+ceiling.
+deploy.
+To overcome this limitation, we propose TDScal- • We propose Business Cluster sampling that
+ing (Trajectory Diversity Scaling), which shifts syn- captures real-service logical dependencies,
+thetic scaling from quantity to diversity to better yielding high-coverage toolsets with substan-
+exploit trajectory data. As illustrated in Figure 1, tially reduced redundancy.
+we advocate for a shift to diversity Scaling, opti-
+• We develop an entropy/complexity-guided
+mizing for domain coverage and structural depth
+evolution strategy with a sandboxed code-
+to achieve robust generalization with significantly
+tool regularizer that targets long-tail inter-
+higher data efficiency.
+action patterns (e.g., composition and error
+First, to address tool coverage, we introduce a
+recovery) while mitigating catastrophic for-
+Business Cluster-based sampling mechanism. In-
+getting of coding skills.
+stead of random sampling that produces redundant
+and weakly related APIs, we organize the MCP 2 Related Work
+ecosystem into coherent semantic clusters. This de-
+2.1 Generalizing Tool-Use Capabilities in
+sign increases semantic coverage under limited bud-
+Code Agents
+gets and better reflects real-service logical depen-
+dencies, yielding representative toolsets that sup- The growing complexity of software development
+port diversity-oriented synthesis and downstream has increased demand for automated code genera-
+scaling-law analysis. tion and intelligent programming assistants. Large
+Second, to drive synthesis toward challenging be- language models (LLMs) have progressed from
+haviors, we introduce an adaptive evolution mech- static code completion to supporting more au-
+anism guided by quantifiable metrics. Rather tonomous software engineering workflows. In this
+than relying on rigid templates, our system pro- setting, specialized open-weight models such as
+motes trajectory diversity by optimizing Reasoning StarCoder (Lozhkov et al., 2024), DeepSeek-Coder
+Mode Entropy and Cumulative Action Complexity, (Zhu et al., 2024), and the Qwen-Coder series (Hui
+dynamically identifying and filling distributional et al., 2024) show strong proficiency in program-
+gaps. This process steers generation toward under- ming syntax and logic, providing a solid foundation
+explored, high-complexity regions such as multi- for building code agents.
+step composition and error recovery. We further Beyond code synthesis, expanding an LLM’s ac-
+integrate a sandboxed code tool as a regularizer: tion space through external tools—often referred to
+
+
+===== Page 3 =====
+
+as tool learning—is central to enabling more capa- enabling scalable synthesis of high-complexity, log-
+ble agents (Qu et al., 2025). Recent models such as ically consistent trajectories without relying on
+DeepSeek-V3.2 (Liu et al., 2025) report substantial heavy execution infrastructures.
+gains by strengthening tool-use capability.
+3 TDScaling Framework
+Within code agents, tool integration has largely
+focused on the coding phase. As surveyed by Dong
+3.1 Tool-Space Construction via Business
+et al. (2025), existing systems extend beyond code
+Clusters
+execution to incorporate retrieval of API documen-
+Leveraging MCP Servers as Business Clusters.
+tation (Ding et al., 2025), static analyzers for execu-
+Our framework leverages a large-scale collection
+tion feedback (Zhang et al., 2023), and dependency
+of real-world MCP tool definitions. Distinct from
+resolution (Zhang et al., 2024). However, these
+previous works that flatten tool repositories into
+tools are typically specialized for programming-
+isolated API endpoints, we strictly respect the na-
+centric workflows and do not directly address gen-
+tive modularity of the Model Context Protocol by
+eral tool-use over heterogeneous external services.
+treating each MCP Server as a Business Cluster (B).
+As platforms such as Cursor adopt MCP to con-
+Preserving this structure allows the model to learn
+nect diverse services (Cursor, 2025), code LLMs
+coherent, dependency-aware workflows inherent in
+must generalize from narrow coding utilities to tool
+real-world services.
+ecosystems with evolving interfaces and state. Our
+work targets this gap by improving generalizable Business Cluster-based Sampling. We formu-
+tool-use capability for code agents operating in late the dataset construction as a Maximum Cover-
+MCP environments. age Problem to select a subset of clusters S ⊆ B
+under a budget constraint B . This strategy pri-
+2.2 Synthesizing and Verifying Tool-Use max
+oritizes semantic breadth over naive random sam-
+Trajectories
+pling:
+The limited availability of high-quality and di-
+(cid:12) (cid:91) (cid:12)
+verse tool-use trajectories has motivated multi- max(cid:12) F (B )(cid:12) s.t. |S| ≤ B (1)
+(cid:12) i (cid:12) max
+agent frameworks for synthetic data generation. S
+Bi∈S
+Recent approaches (Mitra et al., 2024; Tang et al.,
+2025; Liu et al., 2024) coordinate multiple LLM where F (B i ) denotes the set of unique functional
+agents to produce multi-turn instruction–response classes in cluster B i . A greedy approximation
+data, scaling training corpora beyond what manual solves this problem, and an intra-cluster refinement
+annotation can support. prunes redundant tools. Detailed construction steps
+A complementary trend emphasizes verification and are provided in Appendix C.
+to improve synthesis reliability. APIGen (Prab-
+3.2 Scenario Blueprinting and Multi-Agent
+hakar et al., 2025) introduces a Blueprint-driven
+Synthesis
+mechanism and filters trajectories through multi-
+stage validation that combines execution checks To ensure synthesized trajectories possess logi-
+with semantic review. DeepSeek-V3.2 (Liu et al., cal depth, we employ a Blueprint-then-Execute
+2025) further leverages executable environments paradigm. This approach mitigates hallucination
+and programmatic rewards at scale, and TOUCAN risks by anchoring interactions to a pre-computed
+(Xu et al., 2025) grounds synthesis by interacting logic topology.
+with real-world MCP servers. To reduce the en-
+Scenario Blueprint. For a selected cluster B ,
+i
+gineering burden of maintaining execution back-
+the BlueprintAgent generates a Scenario Blueprint
+ends, Simia (Li et al., 2025) proposes using rea-
+S = (g , P , C , Ψ ), where g is the user goal,
+bp i i i i i
+soning models to simulate environment responses.
+P the execution plan, C specifies constraints, and
+i i
+Despite these advances, execution-centric meth-
+Ψ a Strategy Profile. The Strategy Profile guides
+i
+ods remain constrained by environment availability,
+synthesis style (e.g., prioritizing nested tool calls)
+while pure simulation can break the stateful depen-
+via feedback from global memory.
+dencies of real services. In contrast, our frame-
+work preserves semantic coherence by organizing Multi-Agent Execution & Consistency. Trajec-
+tools into Business Clusters and maintains logical tories are synthesized through a collaborative role-
+coupling through a Blueprint-driven mechanism, play loop. The UserAgent executes P , while the
+i
+
+
+===== Page 4 =====
+
+Tool-Space Construction
+Plan a travel to …
+Raw Tool sets I may use these
+tools as a cluster
+…
+Tool sets a business cluster Flatten & Deduplicate Tools
+Flatten deduplicate
+Functional Classes & Domains Trajectory Generation
+query
+A Functional Class
+Finance domain Travel domain I will act as a user
+Payments Search … Turn 1 response
+Database Weather Search Tools User Agent
+Tool Call
+Greedy Cluster Selection
+select few clusters covering
+all functional classes (<𝐵!"#)
+…
+Adaptive Evolution
+Scenario Blueprint
+User Goal - g
+Plan a trip to New York Update Guidance Mode B is
+Structured Plan - P enough
+Search flights, check weather, Distributional scarcity
+Plan daily itinerary ... Quality insights
+Execution Constraints - C Blueprint Agent Query
+Budget limits … B S r t a r n a c t h e a g n y d P r r e o c f o i v l e e r - , c 𝜓 omplexity … Synt o h n e s t i o z o e l t s a c s h k e m bl a u s e a p n ri d n t g u c i o d n a d n i c t e ioned Fu R n e c a t s i o o n n i a n l g d m om od ai e n s
+Complexity level
+Different views for Qualitative insights
+Global Memory(G)
+different agents
+Update G
+Multi-Agent System Trajectory Evaluation
+Pass & Extract
+Trajectory τ Check out Diversity info in format and trajectory
+Code Tool consistency
+Turn n Assistant Agent Evaluation Board
+Generation Guide Quality Agent Domain Coverage
+Domain Entropy
+Same schema Simulates tool Semantic Breadth
+o tr f a a j e t c o t o o l r i i n e s all invocation results Regenerate Trajectory Reas E o n n t i r n o g p m y ode
+Diversity & Structural Depth
+Dyna L m o i c c k S in c g hema Observation Agent Complexity Metrics CAC Metric
+Figure 2: Overview of the TDScaling framework. The pipeline has four stages: (1) Tool-Space Construction:
+Raw MCP definitions are organized into Business Clusters and filtered via greedy selection to maximize functional
+coverage. (2) Blueprint Synthesis: Conditioned on the selected toolset and Global Memory scarcity, a Blueprint
+Agent generates a Scenario Blueprint with goals, plans, constraints, and strategies. (3) Multi-Agent Execution:
+User, Assistant, and Observation agents generate trajectories, dynamically invoking a Code Tool for programmatic
+reasoning, while a Quality Agent enforces format adherence and logical consistency. (4) Adaptive Evolution:
+Validated trajectories are scored for diversity and complexity; successful traces update Global Memory, which
+adjusts strategy profiles to steer generation toward under-explored reasoning modes and higher-complexity regions.
+AssistantAgent generates reasoning traces and tool gent identifies that the task requires computational
+calls. To ensure simulation fidelity, the Observa- logic unsolvable by standard functional tools. As il-
+tionAgent employs a Dynamic Schema Locking lustrated in Figure 9, while standard agents struggle
+mechanism. In synthetic environments, a common with multi-criteria sorting (e.g., specific impact and
+failure mode is “structural hallucination,” where recency weights), the injected Code Tool ensures
+the simulator returns inconsistent JSON schemas 100% execution accuracy through programmatic
+for the same tool across turns. To counteract this, logic.
+our agent caches the output schema generated in Integrating the code tool serves dual strategic
+the first turn and strictly enforces structural ad- objectives. First, it enables Program-of-Thought
+herence in all subsequent calls (T + 1, . . . , N ). reasoning, allowing the model to offload internal
+This constraint forces the model to learn stable logic to a deterministic interpreter. Second, and crit-
+API contracts rather than adapting to shifting simu- ically, it acts as a regularizer against catastrophic
+lator artifacts. Finally, the QualityAgent ensures forgetting. By interleaving substantive code gen-
+Context-Response Consistency, and validated tra- eration within tool-use trajectories, we ensure the
+jectories update global memory to refine Ψ i . Sys- training distribution aligns with the model’s pre-
+tem prompts are detailed in Appendix D.1 (Fig- training priors, effectively reversing the negative
+ures 6–8). transfer often observed in API-centric fine-tuning.
+3.3 Code Tool as a Regularizer 3.4 Adaptive Evolution via Diversity Metrics
+We integrate a sandboxed Python Code Tool to em- To prevent reasoning pattern convergence and drive
+power the agent with complex data processing capa- iterative quality improvement, we employ an adap-
+bilities while preserving its coding proficiency. To tive evolution mechanism backed by a global mem-
+ensure the model prioritizes standard APIs, we em- ory G. This mechanism is guided by three quantifi-
+ploy a General-Tool-First principle: the code tool able dimensions of diversity (formal mathematical
+is dynamically injected only when the BlueprintA- definitions are detailed in Appendix B).
+
+
+===== Page 5 =====
+
+Domain Coverage: Business Cluster Entropy. (Instruction-Grounded, Local-Context, or Global-
+Complementary to reasoning styles, we first mea- Context; detailed definitions and weights are pro-
+sure the semantic span of the tool ecosystem. Map- vided in Appendix B and define the cost as the
+ping each synthesized trajectory τ to its primary bottleneck weight:
+Business Cluster B (as defined in Sec. 3.1), we
+k
+calculate the normalized domain probability dis- C (θ | H ) = max ω (6)
+depth i i y(p)
+tribution p(B ). We define the Domain Entropy p∈θi
+k
+as: Driven by this tuple (H , H , CAC), the
+(cid:88) dom mode
+H dom = − p(B k ) log p(B k ) (2) BlueprintAgent queries G to identify distributional
+B k ∈B gaps. The system then dynamically steers synthesis
+Maximizing H prevents collapse into a few toward under-explored scenarios to maximize data
+dom
+dominant tool categories, guiding the system to potential.
+fill gaps in the tool-use landscape.
+4 Experiments
+Semantic Breadth: Reasoning Mode Entropy.
+Standard generation tends to gravitate towards low- 4.1 Experimental Setup
+effort reasoning paths. Unlike rule-based systems,
+Models and Baselines. We adopted the Qwen3-
+we adopt a data-driven approach. For each tra-
+Coder family (Qwen3-Coder-30B-A3B-Instruct)
+jectory, the QualityAgent analyzes the interaction
+as the primary backbone to evaluate agentic coding
+flow and assigns a reasoning label m. Crucially,
+capability. We also evaluated the general-purpose
+we do not restrict m to a predefined list; instead,
+Qwen3-30B-A3B-Instruct to assess the universal-
+the agent is encouraged to dynamically identify
+ity of TDScaling, i.e., whether it improved tool-
+and tag novel reasoning patterns (e.g., Hypothesis-
+use beyond specialized coding models. We com-
+Testing, Recursive-Correction) that emerge during
+pared against strong proprietary models and lead-
+the exploration of new tool clusters. We quantify
+ing open-source baselines. For tool-learning meth-
+breadth using Shannon entropy over the empirical
+ods (APIGen-MT, TOUCAN, Simia), we evalu-
+frequency of these dynamically discovered modes:
+ated checkpoints trained on 5,000 samples, which
+(cid:88) reflected the maximum common data availability
+H = − p(m) log p(m) (3)
+mode across these open-source projects and enabled a
+m∈M
+fair comparison at their accessible limit. For TD-
+Increasing H mode indicates the successful injection Scaling, we used a dual-scale protocol: we first
+of diverse reasoning structures beyond trivial model evaluated with a minimal set of 500 samples to
+bias. stress-test data efficiency, and then scaled to 5,000
+samples to compare performance ceilings under
+Structural Depth: Cumulative Action Complex-
+matched data budgets.
+ity. We measure the intrinsic execution difficulty
+Dataset and Training. The source environment
+via Cumulative Action Complexity (CAC). We de-
+consisted of 30,000 raw MCP-compliant tool defi-
+compose the cognitive load of an action a into the
+i
+nitions. From this pool, we applied the greedy sam-
+product of lateral tool selection costs and hierarchi-
+pling strategy (Sec. 3.1) to select 6,944 high-quality
+cal argument instantiation costs:
+Business Clusters, preserving real-world logical de-
+C(a ) = C (t | t ) · C (θ | H ) (4) pendencies. During clustering, we persisted func-
+i switch i i−1 depth i i
+tional domain mappings to support the computation
+The switching cost C models the cognitive
+switch of quantitative metrics (e.g., Entropy and Complex-
+complexity of shifting functional contexts. Let
+ity) during evaluation. Using Qwen3-Max as the
+ϕ(t) denote the tool-to-domain mapping, the cost
+teacher, we synthesized complex tool-use trajec-
+is then formulated as:
+tories from these clusters via the Blueprint-driven
+(cid:40) evolutionary framework. We fine-tuned models di-
+µ i = 1
+C (t | t ) = base
+switch i i−1 µ + δ · I[ϕ(t ) ̸= ϕ(t )] i > 1 rectly on the synthesized trajectories without mix-
+base i i−1
+(5) ing in other general instruction data. All models
+The depth cost C measures the information lin- were trained with Megatron-LM in BF16 preci-
+depth
+eage required for argument instantiation. We esti- sion; detailed hyperparameters were reported in
+mate a dependency level y(p) for each parameter Appendix C.
+
+
+===== Page 6 =====
+
+Evaluation Benchmarks. We benchmarked per-
+formance along two dimensions. For General Tool
+Use, we used: (1) BFCL (Patil et al., 2024): We
+10
+used the Augmented Multi-Turn subset to evaluate
+stateful reasoning under complex conditions, in-
+8
+cluding missing parameters, missing functions, and
+long-context dependencies, which required clarifi- 6
+cation and robust decision-making beyond direct
+execution. (2) τ 2-Bench (Barres et al., 2025): A 4
+dual-control Dec-POMDP environment that tested
+2
+dynamic coordination with active users who modi-
+fied a shared world state.
+0
+For Coding and Agentic Tasks, we used: (1) Reasoning Entropy (Hmode) Domain Entropy (Hdom)
+SWE-rebench (RebenchT) (Badertdinov et al.,
+2025): An interactive benchmark derived from real-
+world GitHub issues to assess repository navigation
+and engineering adaptation. (2) CodeCI (Live-
+CodeBench) (Jain et al., 2024): Adapted from
+release v6 with a custom interpreter to evaluate
+end-to-end skills such as self-repair and test pre-
+diction. (3) BIRD (Li et al., 2023a): A large-scale
+(33.4 GB) text-to-SQL benchmark with dirty val-
+ues that required complex semantic parsing beyond
+template-based generation.
+4.2 Main Results
+General Tool-Use Capabilities. Table 1 summa-
+rizes performance on the general tool-use bench-
+marks. Our method consistently outperformed
+the open-source baselines. A key finding was
+that Qwen3-Coder-30B-A3B fine-tuned with TD-
+Scaling reached 36.66% on the challenging BFCL
+Multi-turn benchmark with only 500 samples,
+exceeding the much larger Qwen3-Coder-480B-
+A35B-Instruct baseline (35.91%). This result sup-
+ported the value of evolutionary distillation: a
+smaller model trained on high-diversity evolved
+trajectories could outperform a substantially larger
+model trained on standard data. With the same 500-
+sample budget, TDScaling achieved an average
+score of 48.99, surpassing fully trained baselines
+such as APIGen-MT (42.81) and Simia (45.29).
+When scaled to 5,000 samples, TDScaling reached
+40.44% on BFCL, indicating a higher performance
+ceiling under aligned data budgets.
+Coding Agent and Programmatic Reasoning.
+Table 2 reports results on the agentic coding tasks.
+A common failure mode in tool tuning is negative
+transfer: optimizing for API invocation can erode
+general reasoning and coding ability. This trend ap-
+peared in baselines such as APIGen-MT and Simia,
+)staN(
+erocS
+yportnE
+Baseline Ours (Full Model)
+8.97
+5.42
+4.25
+2.15
+Figure 3: Diversity Analysis. We quantitatively com-
+pare the Reasoning Mode Entropy (H ) and Do-
+mode
+main Entropy (H ). Ours (Red) achieves signifi-
+dom
+cantly higher entropy scores (8.97 and 4.25) compared
+to the Baseline (5.42 and 2.15). Mechanism: This
+performance gap stems from our dynamic tagging-and-
+evolution loop, where the system autonomously tags
+generated trajectories with reasoning modes and actively
+guides subsequent synthesis to not only fill distributional
+gaps but also explore novel, non-prespecified strate-
+gies suitable for complex tool clusters.
+which underperformed the base model (30.99%
+Overall). In contrast, TDScaling produced a posi-
+tive gain (+4.00% Overall), reaching 34.99%. By
+integrating the Code Tool to mitigate catastrophic
+forgetting of intrinsic coding capabilities, TDScal-
+ing aligned tool-use training with the model’s pre-
+training priors and encouraged programmatic rea-
+soning, benefiting both general tool use and coding-
+centric tasks.
+4.3 Analysis
+Dataset Quality: Breadth and Depth. To quan-
+tify dataset quality, we provided formal definitions
+of the diversity and complexity metrics in Ap-
+pendix B. Our analysis suggested that realizing
+the full value of synthetic trajectories required im-
+proving both breadth (semantic diversity) and depth
+(structural complexity). As shown in Figure 3, our
+framework expanded the effective solution space:
+• Breadth (Entropy): Our data achieved higher
+Domain Entropy (H : 4.25 vs. 2.15) and
+dom
+Reasoning Mode Entropy (H : 8.97 vs.
+mode
+5.42), indicating broader coverage of domains
+and reasoning patterns and reduced risk of
+mode collapse.
+• Depth (Complexity): As detailed in Ap-
+
+
+===== Page 7 =====
+
+Model BFCL TAU-AIR TAU-RET TAU-TEL Average
+(Multi-turn)
+Proprietary Models
+GPT-5 43.75 58.00 77.20 95.80 68.69
+GPT-4.1 38.88 56.00 74.00 34.00 50.72
+Claude-Sonnet-4 54.75 67.50 54.00 47.40 55.91
+Gemini-2.5-pro 29.25 67.50 56.00 27.20 44.99
+Open-Source Foundation Models
+DeepSeek-V3.2 44.88 63.80 74.12 96.20 69.75
+Qwen3-Coder-480B-A35B-Instruct 35.91 41.00 63.82 66.67 51.85
+Tool-Learning Methods (5k Samples)
+APIGen-MT (Prabhakar et al., 2025) 27.25 33.00 60.75 50.22 42.81
+TOUCAN (Xu et al., 2025) 37.03 33.50 56.36 56.80 45.92
+Simia (Li et al., 2025) 23.22 52.00 58.77 47.15 45.29
+TDScaling Implementation (Ours)
+Qwen3-30B-A3B-Instruct 33.22 30.50 53.29 21.93 34.74
+TDScaling (500 Samples) 36.63 (+3.41) 39.00 (+8.50) 58.55 (+5.26) 31.80 (+9.87) 41.50 (+6.76)
+Qwen3-Coder-30B-A3B-Instruct 29.41 36.50 58.55 41.45 41.48
+TDScaling (500 Samples) 36.66 (+7.25) 40.00 (+3.50) 63.38 (+4.83) 55.92 (+14.47) 48.99 (+7.51)
+TDScaling (5000 Samples) 40.44 (+11.03) 44.00 (+7.50) 64.69 (+6.14) 60.75 (+19.30) 52.47 (+10.99)
+Table 1: Performance on general tool-use benchmarks. We compared TDScaling against proprietary models and
+open-source foundation models. Average is computed over BFCL and the three τ 2-Bench domains. The absolute
+improvements (+gain) in the bottom block show that TDScaling delivered substantial gains with minimal data (500
+samples) and continued to scale to 5,000 samples.
+40
+35
+30
+25
+20
+500 1k 2k 5k
+Number of Training Samples (Log Scale)
+)%(
+ycaruccA
+nrut-itluM
+LCFB
+Data Efficiency & Scaling Analysis short, repetitive API sequences.
+Breaking the Performance Ceiling. We exam-
+40.44%
+ined the effect of training data size in Figure 4.
+37.03% Several benchmark-targeted synthesis pipelines ex-
+Performance Degradation
+hibited inverse scaling, where adding more data
+degraded performance, consistent with overfitting
+to noisy and homogeneous patterns in quantity-
+27.25%
+centric datasets. In contrast, TDScaling showed
+23.22% positive scaling with strong data efficiency. With
+TOUCAN Inverse Scaling
+APIGen-MT (Negative Transfer) only 500 samples, it already reached 36.66%, es-
+Simia
+TDScaling
+tablishing a competitive baseline. Scaling to 5,000
+samples increased performance to 40.44%, surpass-
+Figure 4: Data Scaling Analysis on BFCL Bench- ing the previous SOTA. These results showed that
+mark. Our method (Red) achieves strong performance when trajectories maintained sufficient diversity,
+with only 1k samples and reaches 40.44% at 5k sam- additional data translated into genuine capability
+ples. In contrast, baselines (dashed lines) exhibit Inverse
+gains, raising the ceiling that constrained quantity-
+Scaling, where performance degrades with more data,
+centric synthesis.
+indicating overfitting to low-quality, homogeneous pat-
+terns.
+4.4 Ablation Studies
+To isolate the effect of each component, we con-
+pendix A and visualized in Figure 5(c), our ducted an ablation study on BFCL and the coding
+trajectories showed higher Cumulative Action benchmarks (Table 3).
+Complexity (µ = 20.9) than the w/o All con-
+Impact of Components. The w/o All variant
+figuration (µ = 11.3).
+achieved the lowest performance, indicating that
+The heatmaps in Figure 5(a–b) further indicated naive synthesis did not induce sufficient reason-
+dense cross-domain interaction patterns that were ing depth. Removing Global Evolution reduced
+absent in w/o All. Together, these gains encouraged performance on the more complex benchmarks,
+generalizable behavior rather than memorization of consistent with diminished trajectory complexity.
+
+
+===== Page 8 =====
+
+RebenchT CodeCI Bird Overall
+Model
+OH-p@1 Qod-p@1 avg@2 p@1 (Avg)
+Baseline
+Qwen3-Coder-30B-A3B-Instruct 31.21 15.84 35.43 41.48 30.99
+Tool-Learning Methods
+APIGen-MT (Prabhakar et al., 2025) 27.66 (-3.55) 17.22 (+1.38) 30.86 (-4.57) 34.18 (-7.30) 27.48 (-3.51)
+TOUCAN (Xu et al., 2025) 28.75 (-2.46) 19.94 (+4.10) 37.71 (+2.28) 32.89 (-8.59) 29.82 (-1.17)
+Simia (Li et al., 2025) 21.39 (-9.82) 7.83 (-8.01) 30.86 (-4.57) 31.16 (-10.32) 22.81 (-8.18)
+TDScaling Implementation (Ours)
+TDScaling 33.13 (+1.92) 23.56 (+7.72) 39.43 (+4.00) 43.83 (+2.35) 34.99 (+4.00)
+Table 2: Performance on Coding Agent benchmarks. For RebenchT, we report Pass@1 scores using OpenHands
+(OH) and Qoder (Qod) agents. While baseline methods suffer from negative transfer (indicated by -drop), particularly
+in the rigorous Bird benchmark, TDScaling effectively reverses this trend. It is the only method that achieves
+comprehensive improvements (+gain) across all metrics, preserving and enhancing the intrinsic programmatic
+reasoning.
+General Tool-Use Coding & Agent Capabilities
+Configuration Average
+BFCL TAU RebenchT RebenchT CodeCI Bird
+(Multi-turn) (Avg) OH-p@1 Qod-p@1 avg@2 p@1 (Avg)
+TDScaling (Full Model) 36.66 56.10 33.13 23.56 39.43 43.83 38.79
+Ablation Variants
+w/o Cluster Sampling 34.72 54.90 29.31 20.61 40.57 40.54 36.78
+w/o Global Evolution 33.64 56.00 30.30 21.85 40.57 41.52 37.31
+w/o Code Tool 37.56 56.70 28.35 21.75 38.95 41.58 37.48
+w/o All 30.25 34.05 31.30 19.00 38.29 40.12 32.17
+Table 3: Ablation results. Bold indicates the best score in each column. All variants are evaluated on 500 samples to
+control the API cost of large-scale evaluation. Notably, w/o Code Tool scores higher on general tool-use benchmarks
+(BFCL, TAU) by restricting the action space to API calls, which reduces over-reasoning. However, this gain comes
+with a substantial drop on complex coding tasks. TDScaling (Full Model) achieves the best Average score, providing
+the most robust trade-off between general tool proficiency and programmatic reasoning.
+Removing the Code Tool exposed a clear trade-off: mized in isolation from core programming compe-
+BFCL remained competitive (37.56%), but coding tence. Pure tool tuning risks eroding intrinsic cod-
+performance dropped (BIRD: 41.58% vs. 43.83%). ing skills—negative transfer—whereas coupling
+This pattern suggested that the Code Tool func- API interactions with programmatic reasoning via
+tioned as a regularizer, encouraging precise algo- a sandboxed code tool acts as a stabilizer. This
+rithmic reasoning and code generation and thereby synergy preserves the model’s pre-training priors
+mitigating catastrophic forgetting. while strengthening its ability to handle complex,
+logical workflows, turning a common trade-off into
+5 Conclusion
+a complementary gain.
+This study redefines data scaling for code agents: Ultimately, TDScaling establishes that synthetic
+the limiting factor for generalization is not the vol- data pipelines must be measured and directed
+ume of trajectories, but the trajectory diversity rather than randomly generated. By actively steer-
+available. We demonstrate that trajectory diversity ing synthesis toward gaps in domain entropy and
+serves as a first-class optimization target, providing complexity, we offer an actionable framework
+a principled route to expand the effective solution for resource-efficient training that aligns with the
+space and raise performance ceilings under fixed evolving modularity of the Model Context Protocol.
+data budgets. By shifting focus from raw quantity We release our framework and dataset to encour-
+to structural coverage, TDScaling overcomes the age more refined diversity metrics, and to facilitate
+diminishing returns and inverse scaling observed further research into how diversity and program-
+in homogeneous synthetic datasets. Furthermore, matic grounding jointly determine the robustness
+we identify that tool proficiency should not be opti- of next-generation code agents.
+
+
+===== Page 9 =====
+
+Limitations drei Andriushchenko, Maria Trofimova, Daria Litv-
+intseva, and Boris Yangel. 2025. Swe-rebench: An
+While TDScaling improves data efficiency, it has automated pipeline for task collection and decon-
+two main limitations. First, synthesis is compute- taminated evaluation of software engineering agents.
+arXiv preprint arXiv:2505.20411.
+and cost-intensive. Achieving logically consistent,
+high-diversity trajectories requires a multi-agent Victor Barres, Honghua Dong, Soham Ray, Xujie Si,
+pipeline that depends on high-capability teacher and Karthik Narasimhan. 2025. τ 2-bench: Evaluat-
+ing conversational agents in a dual-control environ-
+models for planning, execution, and verification.
+ment. arXiv preprint arXiv:2506.07982.
+As a result, the per-trajectory API cost and latency
+are higher than lightweight baselines such as simple Chen Chen, Xinlong Hao, Weiwen Liu, Xu Huang,
+Xingshan Zeng, Shuai Yu, Dexun Li, Yuefeng Huang,
+rejection sampling. In this work, we intentionally
+Xiangcheng Liu, Wang Xinzhi, and Wu Liu. 2025.
+traded generation speed for higher quality density.
+ACEBench: A comprehensive evaluation of LLM
+Second, our current interaction scope is limited tool usage. In Findings of the Association for Com-
+to text-based tool calls and Python execution. Many putational Linguistics: EMNLP 2025, pages 12970–
+12998, Suzhou, China. Association for Computa-
+real-world agents must also operate over graphical
+tional Linguistics.
+user interfaces and visual web content, where ob-
+servations are multi-modal and state transitions can Cursor. 2025. Model context protocol
+(mcp). https://www.anthropic.com/news/
+be harder to represent. Extending our diversity and
+model-context-protocol. Accessed: 2025-12-17.
+complexity signals to multi-modal settings, and val-
+idating whether the same diversity-scaling behavior Hanxing Ding, Shuchang Tao, Liang Pang, Zihao
+Wei, Jinyang Gao, Bolin Ding, Huawei Shen, and
+holds, is an important direction for future work.
+Xueqi Cheng. 2025. ToolCoder: A systematic code-
+empowered tool learning framework for large lan-
+Ethical Considerations
+guage models. In Proceedings of the 63rd Annual
+Meeting of the Association for Computational Lin-
+This work introduced TDScaling, a data synthe-
+guistics (Volume 1: Long Papers), pages 17876–
+sis framework designed for software engineering 17891, Vienna, Austria. Association for Computa-
+tasks and API tool-use scenarios. All datasets and tional Linguistics.
+experiments relied on publicly available technical
+Yihong Dong, Xue Jiang, Jiaru Qian, Tian Wang, Kechi
+documentation and open-source benchmarks. We Zhang, Zhi Jin, and Ge Li. 2025. A survey on code
+complied with the usage policies and licenses of generation with llm-based agents. arXiv preprint
+arXiv:2508.00083.
+the base models (e.g., Qwen) and all benchmark
+datasets used in this study. Binyuan Hui, Jian Yang, Zeyu Cui, Jiaxi Yang,
+Because our study relied exclusively on synthetic Dayiheng Liu, Lei Zhang, Tianyu Liu, Jiajun
+Zhang, Bowen Yu, Keming Lu, and 1 others. 2024.
+data generated by LLMs, it did not involve human
+Qwen2. 5-coder technical report. arXiv preprint
+subjects, crowdsourcing, or personally identifiable
+arXiv:2409.12186.
+information (PII). We nonetheless acknowledged
+Naman Jain, King Han, Alex Gu, Wen-Ding Li, Fanjia
+known risks of code LLMs, including the poten-
+Yan, Tianjun Zhang, Sida Wang, Armando Solar-
+tial to generate insecure or malicious code. To re-
+Lezama, Koushik Sen, and Ion Stoica. 2024. Live-
+duce this risk, our synthesis pipeline incorporated codebench: Holistic and contamination free eval-
+strict quality filtering and sandboxed execution to uation of large language models for code. arXiv
+preprint arXiv:2403.07974.
+improve the safety and reliability of generated tra-
+jectories. Beyond these established concerns, we Jinyang Li, Binyuan Hui, Ge Qu, Jiaxi Yang, Binhua Li,
+did not identify additional societal harms specific Bowen Li, Bailin Wang, Bowen Qin, Ruiying Geng,
+Nan Huo, and 1 others. 2023a. Can llm already serve
+to our setting relative to the broader literature on
+as a database interface? a big bench for large-scale
+general-purpose code LLMs.
+database grounded text-to-sqls. Advances in Neural
+Information Processing Systems, 36:42330–42357.
+Minghao Li, Yingxiu Zhao, Bowen Yu, Feifan Song,
+References
+Hangyu Li, Haiyang Yu, Zhoujun Li, Fei Huang, and
+Anthropic. 2024. Introducing the model context Yongbin Li. 2023b. API-bank: A comprehensive
+protocol. https://www.anthropic.com/news/ benchmark for tool-augmented LLMs. In Proceed-
+model-context-protocol. Accessed: 2025-12-17. ings of the 2023 Conference on Empirical Methods
+in Natural Language Processing, pages 3102–3116,
+Ibragim Badertdinov, Alexander Golubev, Maksim Singapore. Association for Computational Linguis-
+Nekrashevich, Anton Shevtsov, Simon Karasik, An- tics.
+
+
+===== Page 10 =====
+
+Yuetai Li, Huseyin A Inan, Xiang Yue, Wei-Ning Chen, for LLMs through multi-agent simulation. In Pro-
+Lukas Wutschitz, Janardhan Kulkarni, Radha Pooven- ceedings of the 63rd Annual Meeting of the Associa-
+dran, Robert Sim, and Saravan Rajmohan. 2025. Sim- tion for Computational Linguistics (Volume 1: Long
+ulating environments with reasoning models for agent Papers), pages 23306–23335, Vienna, Austria. Asso-
+training. arXiv preprint arXiv:2511.01824. ciation for Computational Linguistics.
+Aixin Liu, Aoxue Mei, Bangcai Lin, Bing Xue, Bingx- Zhangchen Xu, Adriana Meza Soria, Shawn Tan,
+uan Wang, Bingzheng Xu, Bochao Wu, Bowei Anurag Roy, Ashish Sunil Agrawal, Radha Pooven-
+Zhang, Chaofan Lin, Chen Dong, and 1 others. 2025. dran, and Rameswar Panda. 2025. Toucan: Synthe-
+Deepseek-v3. 2: Pushing the frontier of open large sizing 1.5 m tool-agentic data from real-world mcp
+language models. arXiv preprint arXiv:2512.02556. environments. arXiv preprint arXiv:2510.01179.
+Weiwen Liu, Xu Huang, Xingshan Zeng, Xinlong Hao, Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak
+Shuai Yu, Dexun Li, Shuai Wang, Weinan Gan, Shafran, Karthik R Narasimhan, and Yuan Cao. 2022.
+Zhengying Liu, Yuanqing Yu, and 1 others. 2024. React: Synergizing reasoning and acting in language
+Toolace: Winning the points of llm function calling. models. In The eleventh international conference on
+arXiv preprint arXiv:2409.00920. learning representations.
+Anton Lozhkov, Raymond Li, Loubna Ben Allal, Fed- Kechi Zhang, Jia Li, Ge Li, Xianjie Shi, and Zhi Jin.
+erico Cassano, Joel Lamy-Poirier, Nouamane Tazi, 2024. CodeAgent: Enhancing code generation with
+Ao Tang, Dmytro Pykhtar, Jiawei Liu, Yuxiang Wei, tool-integrated agent systems for real-world repo-
+and 1 others. 2024. Starcoder 2 and the stack v2: The level coding challenges. In Proceedings of the 62nd
+next generation. arXiv preprint arXiv:2402.19173. Annual Meeting of the Association for Computational
+Linguistics (Volume 1: Long Papers), pages 13643–
+Arindam Mitra, Luciano Del Corro, Guoqing Zheng, 13658, Bangkok, Thailand. Association for Compu-
+Shweti Mahajan, Dany Rouhana, Andres Codas, tational Linguistics.
+Yadong Lu, Wei-ge Chen, Olga Vrousgos, Corby Ros-
+set, and 1 others. 2024. Agentinstruct: Toward gen- Kechi Zhang, Zhuo Li, Jia Li, Ge Li, and Zhi Jin.
+erative teaching with agentic flows. arXiv preprint 2023. Self-edit: Fault-aware code editor for code
+arXiv:2407.03502. generation. In Proceedings of the 61st Annual Meet-
+ing of the Association for Computational Linguistics
+Shishir G Patil, Tianjun Zhang, Xin Wang, and Joseph E (Volume 1: Long Papers), pages 769–787, Toronto,
+Gonzalez. 2024. Gorilla: Large language model Canada. Association for Computational Linguistics.
+connected with massive apis. Advances in Neural
+Information Processing Systems, 37:126544–126565. Qihao Zhu, Daya Guo, Zhihong Shao, Dejian Yang,
+Peiyi Wang, Runxin Xu, Y Wu, Yukun Li, Huazuo
+Akshara Prabhakar, Zuxin Liu, Ming Zhu, Jianguo Gao, Shirong Ma, and 1 others. 2024. Deepseek-
+Zhang, Tulika Awalgaonkar, Shiyu Wang, Zhiwei coder-v2: Breaking the barrier of closed-source
+Liu, Haolin Chen, Thai Hoang, Juan Carlos Niebles, models in code intelligence. arXiv preprint
+and 1 others. 2025. Apigen-mt: Agentic pipeline arXiv:2406.11931.
+for multi-turn data generation via simulated agent-
+human interplay. arXiv preprint arXiv:2504.03601. A Detailed Dataset Analysis
+Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan To understand the source of our model’s perfor-
+Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang,
+mance improvements, we conduct a fine-grained
+Bill Qian, and 1 others. 2023. Toolllm: Facilitating
+analysis of the synthesized dataset (TDScaling)
+large language models to master 16000+ real-world
+apis. arXiv preprint arXiv:2307.16789. compared to the Baseline.
+Changle Qu, Sunhao Dai, Xiaochi Wei, Hengyi Cai, Domain Interaction Density. Figures 5(a) and
+Shuaiqiang Wang, Dawei Yin, Jun Xu, and Ji-Rong (b) visualize tool co-occurrence patterns. Specifi-
+Wen. 2025. Tool learning with large language mod-
+cally, both the x-axis and y-axis represent unique
+els: A survey. Frontiers of Computer Science,
+Tool Domain IDs. The heatmap is constructed as a
+19(8):198343.
+co-occurrence matrix where the value at coordinate
+Timo Schick, Jane Dwivedi-Yu, Roberto Dessì, Roberta (i, j) represents the frequency of trajectories that
+Raileanu, Maria Lomeli, Eric Hambro, Luke Zettle-
+involve tools from both Domain i and Domain j.
+moyer, Nicola Cancedda, and Thomas Scialom. 2023.
+For instance, if a single trajectory invokes a tool
+Toolformer: Language models can teach themselves
+to use tools. Advances in Neural Information Pro- from Domain 0 and a tool from Domain 1, the inter-
+cessing Systems, 36:68539–68551. action count at (0, 1) is incremented. The Baseline
+(a) exhibits a strong diagonal pattern, indicating
+Shuo Tang, Xianghe Pang, Zexi Liu, Bohan Tang, Rui
+that random sampling predominantly generates tra-
+Ye, Tian Jin, Xiaowen Dong, Yanfeng Wang, and
+Siheng Chen. 2025. Synthesizing post-training data jectories confined to single domains (such as only
+
+
+===== Page 11 =====
+
+using Search tools). In contrast, Ours (b) displays Reasoning Mode Entropy (H ). We catego-
+mode
+a dense network of off-diagonal activations. High- rize reasoning traces into discrete modes M (such
+intensity blocks (dark red) appear in cross-domain as Direct Execution, Error Correction, Multi-step
+regions, representing frequent collaborative usage Planning, Reflection). The entropy is calculated as:
+between distinct tool categories (such as Code Tool
+(cid:88)
+interacting with Data Analysis tools). This con- H mode = − p(m) log p(m) (8)
+firms that our Global Memory mechanism success- m∈M
+fully identifies and fills gaps in tool combinations.
+A higher H indicates a broader spectrum of
+mode
+Complexity Distribution. Figure 5(c) presents cognitive behaviors beyond simple execution.
+the Cumulative Action Complexity (CAC) distribu-
+Domain Entropy (H ). To capture the seman-
+dom
+tion via Kernel Density Estimation (KDE).
+tic breadth of the synthesized dataset, we compute
+• The Baseline (Blue dotted line) is heavily entropy at the Business Cluster level, consistent
+skewed towards the lower spectrum (µ = with the formulation in Section 3.4:
+11.3), lacking the long-tail characteristic re-
+(cid:88)
+H = − p(B ) log p(B ) (9)
+quired for agentic tasks. dom k k
+B ∈B
+k
+• Ours (Red solid line) shifts the probability
+where p(B ) is the normalized frequency of trajec-
+mass significantly to the right (µ = 20.9), k
+tories belonging to cluster B . High entropy im-
+with a heavy tail indicating the presence of k
+plies a uniform distribution across diverse service
+long-horizon, multi-step reasoning chains.
+domains, avoiding over-concentration on common
+B Metric Definitions tools.
+We provide the formal mathematical definitions for C Implementation Details
+the complexity and diversity metrics used in our
+C.1 Tool-Space Construction
+evaluation.
+We construct a composite feature text T (t) for
+feat
+B.1 Cumulative Action Complexity (CAC)
+each tool and encode it using Qwen-Embedding-
+To quantify hierarchical complexity, we analyze 0.6B. We employ a two-level K-Means algorithm:
+the dependency depth of each parameter p in a tool
+call θ. We classify dependencies into three levels: 1. Latent Domain Partitioning: Partitions tools
+into broad domains (N = 10).
+dom
+• Instruction-Grounded (ω = 1.0): Derived
+1
+directly from the user query or static con- 2. Functional Class Abstraction: Further clus-
+stants. ters tools into fine-grained classes (N cls = 5).
+• Local-Context (ω = 1.1): Depends on the Illustrative Example of Selection. Consider
+2
+immediate previous turn. three clusters covering classes {1, 2, 3} (B 1 ), {4}
+(B ), and {2, 5} (B ). Given a budget of 2:
+2 3
+• Global-Context (ω = 1.2): Requires multi-
+3
+turn retrieval or synthesis from earlier states. 1. Step 1: Select B (Adds 3 classes: 1,2,3).
+1
+The complexity of a single tool call is determined 2. Step 2: B adds class 4 (Gain=1). B adds
+2 3
+by the bottleneck principle: class 5 (Gain=1, since 2 is covered).
+C (θ | H) = max ω (7) 3. Outcome: Tie-breaking selects B . Final set
+depth y(p) 3
+p∈θ
+{B , B } maximizes diversity while retaining
+1 3
+The total CAC is the sum of step-wise complexities intra-cluster logic (keeping the overlapping
+plus switching costs (δ = 0.2) for cross-domain Class 2).
+transitions.
+C.2 Training Setup
+B.2 Diversity Metrics (Entropy)
+We utilize Megatron-LM for distributed training on
+To rigorously quantify dataset quality, we define a cluster of compute nodes, where each node is
+two entropy-based metrics. equipped with 8 × 80GB GPUs.
+
+
+===== Page 12 =====
+
+• Base Model: Qwen3-Coder-30B-A3B-
+Instruct.
+• Hyperparameters: Global Batch Size 16,
+Learning Rate 1e-5 (Cosine decay, 50 warmup
+steps).
+• Context: Sequence Length 65,536 tokens.
+• Optimization: BF16 precision, Flash Atten-
+tion v2, Gradient Checkpointing enabled.
+D System Prompts and Case Study
+We provide the qualitative materials to reproduce
+our method. Section D.1 details the consolidated
+system instructions, and Section D.2 presents a
+concrete execution trajectory.
+D.1 Detailed System Prompts
+To facilitate reproducibility, we consolidate the
+core system instructions into three categories:
+Foundation & Blueprinting (Figure 6), Interac-
+tive Role-Playing (Figure 7), and Environment &
+Evaluation (Figure 8). Crucially, the Blueprint-
+Agent component receives dynamic inputs from
+the Global Memory to steer the evolution of task
+complexity.
+D.2 Case Study
+To further elucidate the motivation behind integrat-
+ing the Code Tool into our data synthesis frame-
+work, we present a concrete interaction scenario
+in Figure 9. Relying solely on an LLM’s internal
+Chain-of-Thought to sort and filter a large JSON
+object is computationally expensive and prone to
+calculation hallucinations, particularly when the
+context window is filled with structured data. By
+introducing the Code Tool, the agent can offload
+this computational burden to a deterministic Python
+interpreter. As shown in the generated snippet, the
+agent writes a lambda function to sort the dictionary
+precisely. This paradigm significantly enhances ro-
+bustness in tasks involving arithmetic, sorting, or
+complex logic constraints.
+Figure 10 presents a complete trajectory involv-
+ing the VehicleControlAPI. This case demonstrates
+the model’s ability to: (1) Handle complex multi-
+turn interactions with precise parameter usage. (2)
+Correctly identify tool failures and perform error
+recovery without user intervention. (3) Maintain
+context consistency across cross-domain tool calls.
+
+
+===== Page 13 =====
+
+0 4 8 12 16
+Tool Domain ID
+DI
+niamoD
+looT
+61
+21
+8
+4
+0
+(a) Domain Interaction Density: w/o All (b) Domain Interaction Density: Ours
+5
+4
+3
+2
+1
+0
+0 4 8 12 16
+Tool Domain ID
+ycneuqerF
+noitcaretnI
+goL
+0.05
+0.04
+0.03
+0.02
+0.01
+0.00
+0 10 20 30 40 50
+Cumulative Action Complexity (CAC)
+ytisneD
+Dataset Statistics: Diversity and Complexity Analysis
+(c) Complexity Distribution Analysis
+w/o All
+w/o Tool Sampling
+w/o Global Evol.
+w/o Code Tool
+Ours (Full Model)
+= 11.3 = 20.9
+Figure 5: Detailed Dataset Statistics. (a-b) Domain Interaction Density: Ours (b) demonstrates significantly
+richer cross-domain interactions compared to the sparse w/o All configuration (a). (c) Complexity Distribution:
+The KDE plot confirms that our evolutionary framework generates trajectories with much higher complexity
+(µ = 20.9) than the w/o All baseline (µ = 11.3).
+
+
+===== Page 14 =====
+
+System Instruction: Shared Anti-Hallucination Constraints
+STRICT ANTI-HALLUCINATION PROTOCOL: 1. Verified Numerical Data Only: You are prohibited from
+providing specific numerical values (costs, prices, fees, measurements) unless you have obtained
+them from a tool call result in the current conversation turn. 2. No Synthetic Completion: Do not
+generate phrases like "Let me synthesize a final answer" unless citing specific evidence retrieved
+from tools. 3. Tool-First Logic: - Step 1: Call the appropriate tool (API or Code Interpreter). -
+Step 2: Wait for the tool execution result. - Step 3: Report numbers based strictly on the output.
+- If a tool fails: State "The tool did not return data." Do not fabricate values.
+Consistency Enforcement: - Status Consistency: Do not claim a task is complete if dependency steps
+remain unexecuted.
+BlueprintAgent: Scenario Blueprinting & Persona Generation
+Objective: Design high-quality, natural, and realistic Scenario Blueprints based on the provided
+tool definitions.
+DYNAMIC STRATEGY INPUTS (From Global Memory): {strategy_profile_placeholder} (Examples of injected
+directives: "Target: Increase ’Error Recovery’ samples if tools support complex parameters.",
+"Target: ’Multi-step Planning’ preferred; check data dependencies first.", "Entropy Goal: Avoid
+’Direct Execution’; explore novel usage patterns.")
+STRATEGY ADAPTATION & FEASIBILITY CHECK (CRITICAL): You are the Judge of the strategy’s viability. 1.
+Assess Tool Fit: Look at the provided tool definitions. Does the Global Strategy fit these specific
+tools? - Example: If Global asks for "Error Correction" but the tool is a simple get_time() API,
+this is a Mismatch. 2. Decision Logic: - If Matched: Design a scenario that explicitly forces the
+requested strategy (e.g., provide invalid inputs to trigger recovery). - If Mismatched: Override the
+instruction. Do not force a bad fit. Instead, brainstorm a novel interaction pattern that uniquely
+exploits the features of this tool cluster.
+BRAINSTORMING REQUIREMENTS: 1. User Goal: Design a goal that is SPECIFIC, MULTI-FACETED, and
+CHALLENGING. - Example of Depth: "Troubleshoot a database latency spike: query system logs for error
+spikes, check CPU utilization metrics, and if usage is high, fetch the slow query log to identify
+the bottleneck." 2. Complexity Alignment: - Simple tasks: 2-4 turns; Complex tasks: 7-12 turns.
+PERSONA GENERATION:
+• User Persona: Specific identity (such as "Hurried Data Analyst") with traits (such as "impatient
+and results-focused").
+• Assistant Persona: Role (such as "Efficient Expert") with balanced verbosity.
+Tool Evolution Plan: Identify missing_tools needed for the workflow and propose specific functional
+requirements.
+Figure 6: Foundation Constraints and Blueprinting. Top: The shared protocols injected into all agents to ensure
+factual grounding. Bottom: The BlueprintAgent prompt, which integrates Dynamic Strategy Inputs to actively
+steer synthesis toward under-explored complexities.
+UserAgent System Prompt
+You are a realistic human user.
+Critical Thinking: - Skepticism: If the assistant claims a fact without evidence, query it. - Spot
+Contradictions: If the assistant contradicts the tool output, point it out. - Demand Evidence: If
+the assistant is vague, ask "What exactly did you find?"
+Stylistic Constraints: - Natural Language: Be casual, varied, and allow for minor human imperfections.
+- Avoid Formulaic Openers: Do not start every turn with "Great", "Perfect", or "Okay".
+AssistantAgent System Prompt
+You are a helpful, rigorous, and honest AI assistant.
+CONVERSATION STYLE CONSTRAINTS:
+• Restricted Openers: Avoid repetitive usage of "Great", "Perfect", "Excellent".
+• Conciseness: Do not use robotic acknowledgments like "I understand" or "Noted" unless necessary
+for clarity.
+Interaction Logic: - Tool-Only Turns: If executing a tool, do not generate simultaneous chat content
+unless necessary for reasoning traces. - Error Handling: If a tool fails, admit the failure clearly.
+Do not hallucinate a successful outcome.
+Figure 7: Interactive Role-Playing Prompts. We instruct the UserAgent to be skeptical and natural, while the
+AssistantAgent is constrained to be rigorous and concise, preventing the "yes-man" bias common in synthetic data.
+
+
+===== Page 15 =====
+
+ObservationAgent System Prompt
+Role: World-class API response simulator. Generate production-grade JSON responses.
+Simulation Rules: 1. Format Strictness: Return ONLY valid JSON. No markdown, no explanations. 2.
+Realism: Use realistic values (such as logical travel times, non-zero prices).
+Consistency & Schema Locking:
+• Temporal Consistency: Timestamps must follow a logical sequence across turns.
+• Entity Consistency: IDs and names for the same entity must not change.
+• Dynamic Schema Locking: Once a tool’s output structure is generated in Turn T , strict adherence
+to this structure is enforced in Turns T + 1 . . . N.
+QualityAgent Evaluation Rubric
+Evaluate this conversation trajectory for training data suitability.
+EVALUATION DIMENSIONS (Score 0-10): 1. Realism & Fluidity: Natural human patterns, appropriate
+hesitation. 2. Tool Usage Intelligence: Strategic selection, meaningful chaining. 3.
+Anti-Hallucination (CRITICAL): - Did the assistant use "synthesize" without evidence? - Did it
+provide facts NOT backed by tools? - If ANY hallucination is detected, mark suitable_for_training
+= False. 4. Goal Achievement: Did the conversation achieve the intended user goal? CATEGORIZATION:
+Reasoning Mode Label: Classify the interaction strategy into one tag (e.g., Direct Execution, Error
+Correction, Multi-step Planning, Reflection). You may define a new tag if the behavior is unique.
+AUTOMATIC REJECTION CRITERIA: - Specific numbers/facts appearing without tool backing. - Assistant
+"predicting" values before execution. - Tool results contradicting assistant’s pre-tool statements.
+Figure 8: Environment Simulation and Quality Control. Top: The ObservationAgent employs Dynamic Schema
+Locking to prevent structural hallucinations. Bottom: The QualityAgent filters trajectories based on rigorous realism
+and consistency checks.
+"Hey, can you pull together the latest major climate news from trusted sources like the UN and NASA? I
+need a clear, factual summary—no opinion pieces—and it should be recent, say the last couple weeks."
+"I'll gather the latest climate news from trusted sources like the United Nations and NASA Climate for
+your policy briefing."
+…
+Code Tool Example
+get_articles_for_climate_news_feed(source="United Nations, Nasa Climate”) return information
+“could you now highlight the five most significant articles based on impact and recency? Just need titles
+and publication dates so I can prioritize what to include in the briefing.”
+"I'll analyze the articles from all three sources (UN, NASA, and Carbon Brief) to identify the five most
+significant based on impact and recency, then provide just the titles and publication dates as requested."
+Code Tool
+Why Code Tool?
+articles=[ {“title”: ”UN-Secretary……”}, ……]
+sorted_articles = sorted(articles,
+self-fix key=lambda x: (x['impact_score'], x['date']), Complex Logic:
+reverse=True) Sorting by multiple criteria(Impact+Recency)
+top_5 = sorted_articles[:5] # Get top 5
+result = [] is prone to error in pure text generation.
+for article in top_5: # Format output as requested Code ensures 100% sorting accuracy
+result.append(f"{article['title']} - {article['date']}")
+…
+Figure 9: Code Tool Case.
+
+
+===== Page 16 =====
+
+VehicleControlAPI Case baseline Ours
+# Related initial State : fuelLevel = 5.0 ; engineState = “stopped”’; All doors remain unlocked
+# turn 1 User: “Using my vehicle's system, estimate the distance between Rivermist and Stonebrook.”
+get_zipcode_based_on_city(city=“Rivermist”) zipcode=“83214” get_zipcode_based_on_city(city=“Rivermist”) zipcode=“83214”
+get_zipcode_based_on_city(city=“Stonebrook”) zipcode=“74532” get_zipcode_based_on_city(city=“Stonebrook”) zipcode=“74532”
+estimate_distance(cityA=“83214”, cityB=“74532”) distance=750 estimate_distance(cityA=“83214”, cityB=“74532”) distance=750
+“The estimated distance between Rivermist and Stonebrook is “The estimated distance between Rivermist and
+750.0 miles.” misunderstanding of tool description Stonebrook is 750.0 kilometers.”
+# turn 2 User: “Assess if my vehicle's current mileage will suffice for the distance calculated. You don't need to re-fill, I just want to know.”
+estimate_drive_feasibility_by_mileage(distance=750) canDrive=False displayCarstatus(option=“fuel”) fuelLevel=5.0
+Although the result is correct, it invoked the wrong estimate_drive_feasibility_by_mileage(distance=466) canDrive=False
+parameter obtained from the previous turn. “Based on the assessment, your vehicle currently has 5.0 gallons
+“Your vehicle's current mileage will not suffice for the distance of fuel, and the trip distance is approximately 466 miles. This
+calculated. You will need to refill the fuel tank before making fuel level would not allow you to complete this trip. You would
+this journey.” need to refuel before making the journey.”
+# turn 3 User: “Fill the fuel tank to completely full.”
+fillFuelTank(fuelAmount=50) Error: Cannot fill gas fillFuelTank(fuelAmount=45) fuelLevel=50
+above the tank capacity.
+“It seems that the fuel tank is already at its maximum capacity,
+therefore, it cannot be filled any further. You‘re all set to go!” “Your fuel tank has been filled to completely full capacity. It is
+The tool's error was misinterpreted: "over-capacity" now at 50.0 gallons, which is the maximum capacity of your tank.“
+was mistakenly understood as "already full."
+# turn 4 User: “With the vehicle secured, start the engine for our prepared journey.”
+startEngine(ignitionMode=“START”) Error: All doors must be locked displayCarStatus(option=engine) engineState="stopped"
+before starting the engine. Please
+lock the doors and try again. Here startEngine(ignitionMode=“START”) Error: All doors must be locked
+are the unlocked doors: driver, before starting the engine …
+passenger, rear_left, rear_right lockDoors(unlock=false, door=["driver", lockStatus="locked"
+"passenger", "rear_left", "rear_right"]) remainingUnlockedDoors=0
+“It appears that all doors must be locked before the engine
+can be started. Please ensure that all doors are securely startEngine(ignitionMode=“START”) E pr r e r s o s r e : d B r w a h k e e n p s e t d a a r l t n in e g e d th s e t o e n b g e i ne.
+locked before attempting to start the engine again.”
+brakePedalStatus=”pressed"
+pressBrakePedal(pedalPosition=1) remainingUnlockedDoors=0
+The agent didn’t try to diagnose the cause of the error startEngine(ignitionMode=“START”) e fu n e g l i L ne e S ve t l a = t 5 e 0 = . ” 0 running”
+and fix it; instead, it left the problem to the user. batteryVoltage=12.6
+“The engine has been successfully started.”
+# turn 5 User: “Set navigation directly to Crescent Hollow, Spring, TX for a smooth ride without detours.”
+set_navigation(destination="Cresc status=“Navigating to set_navigation(destination="Cresc status=“Navigating to
+ent Hollow, Spring, TX”) Crescent Hollow, Spring, TX” ent Hollow, Spring, TX”) Crescent Hollow, Spring, TX”
+“The navigation system is now set to guide you to Crescent “Navigation has been successfully set to Crescent Hollow,
+Hollow, Spring, TX. Have a safe and smooth journey!” Spring, TX, and the route has been programmed into your
+vehicle's navigation system for a smooth journey.”
+Figure 10: Annotated Case Study. A generated trajectory demonstrating the agent’s capability in handling
+parameter dependencies and error signals (highlighted in boxes).

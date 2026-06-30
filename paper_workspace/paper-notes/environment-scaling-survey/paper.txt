@@ -1,0 +1,2433 @@
+
+
+--- PAGE 1 ---
+Environment Scaling for Interactive Agentic
+Experience Collection: A Survey
+Yuchen Huang♡ Sijia Li♡ Minghao Liu♡ Wei Liu♠ Shijue Huang♡ Zhiyuan Fan♡
+Hou Pong Chan♣ Yi R. (May) Fung♡
+♡Hong Kong University of Science and Technology
+♠King’s College London ♣DAMO Academy, Alibaba Group
+{yhuanggn, yrfung}@cse.ust.hk
+Abstract
+LLM-based agents can autonomously accom-
+plish complex tasks across various domains.
+However, to further cultivate capabilities such
+as adaptive behavior and long-term decision-
+making, training on static datasets built from
+human-level knowledge is insufficient. These
+datasets are costly to construct and lack both
+dynamism and realism. A growing consensus
+is that agents should instead interact directly
+with environments and learn from experience
+through reinforcement learning. We formal-
+ize this iterative process as theGeneration-
+Execution-Feedback (GEF) loop, where envi-
+ronments generate tasks to challenge agents,
+return observations in response to agents’ ac-
+tions during task execution, and provide evalu-
+ative feedback on rollouts for subsequent learn-
+ing. Under this paradigm, environments func-
+tion as indispensable producers of experiential
+data, highlighting the need to scale them toward
+greater complexity, realism, and interactivity.
+In this survey, we systematically review repre-
+sentative methods for environment scaling from
+a pioneering environment-centric perspective
+and organize them along the stages of theGEF
+loop, namely task generation, task execution,
+and feedback. We further analyze implementa-
+tion frameworks, challenges, and applications,
+consolidating fragmented advances and outlin-
+ing future research directions for agent intelli-
+gence. 1
+1 Introduction
+The rapid progress of large language models
+(LLMs) has catalyzed a transformative shift in
+artificial intelligence, precipitating a surge of re-
+search on LLM-based agents (Luo et al., 2025a; Xi
+et al., 2025). Such agents inherit strong reasoning
+and task-decomposition capabilities from their base
+models and, when augmented with modules for tool
+1We provide a GitHub repository with real-time updates
+on this topic: https://github.com/lukahhcm/Awesome_
+Scaling_Environments.
+               Agent (π)
+         Environment(E)
+Experience
+Filter
+T = (E,I)
+R( τ ,T)
+Stage2: Task Execution
+Stage1: Task Generation
+Generation–Execution–Feedback Loop
+RL Training
+Training
+ Intention
+(I)
+Stage3: Feedback
+τ  = (o ₀ , a ₀ , o ₁ , a ₁ , . . . )
+Evolve
+Figure 1: Experience arises from theGeneration-
+Execution-Feedback (GEF) loop, where environments
+generate tasks, agents execute them, and environments
+evaluate and filter useful experience for RL training.
+use and memory, can execute actions, interact with
+real or simulated environments, accumulate expe-
+rience over time, and progressively improve their
+own behavior. This design has achieved remark-
+able progress across diverse domains, including
+automated coding (Qwen Team, 2025; Anthropic,
+2025), interactive web navigation (OpenAI, 2025a;
+He et al., 2025), tool use (Zhang et al., 2025f; An-
+thropic, 2024), and deep research (Tongyi DeepRe-
+search Team, 2025; OpenAI, 2025b; Google Deep-
+Mind, 2024).
+However, as agent capabilities continue to
+evolve, it is infeasible to attain intelligence beyond
+the human-level merely by supervised fine-tuning
+(SFT) pretrained models on static datasets (Huang
+et al., 2025a; Su et al., 2025a; Zhao et al., 2025).
+Such datasets are typically manually annotated
+or curated under human oversight, which makes
+them costly and labor-intensive to produce at scale,
+intrinsically bounded by human-level knowledge,
+and lacking realism and adaptability. By contrast,
+reinforcement learning provides a more aligned
+training paradigm (Tao et al., 2024; Zhang et al.,
+1
+arXiv:2511.09586v3  [cs.LG]  23 Dec 2025
+
+
+--- PAGE 2 ---
+Scaling Environments for Agents
+Stage 1: Task
+Generation (§2)
+Complexity (§2.1)
+e.g.,ToolBench (Qin et al., 2023), BFCL V3 (Patil et al., 2024),τ-bench (Yao et al., 2024),c3-bench (Yu et al., 2025a),
+ToolHop (Ye et al., 2025b), TaskCraft (Shi et al., 2025), WebDancer (Wu et al., 2025a), WebShaper (Tao et al., 2025b),
+WebSailor (Li et al., 2025b), WebExplorer (Liu et al., 2025a), WebLeaper (Tao et al., 2025a),etc.
+Dynamic (§2.2) e.g.,EvoCurr (Cheng et al., 2025), WebRL (Qi et al., 2025), AgentGym (Xi et al., 2024), AgentGen (Hu et al., 2025c),
+R-Zero (Huang et al., 2025a), EnvGen (Zala et al., 2024), ARE (Andrews et al., 2025), RLVE-Gym (Zeng et al., 2025),etc.
+Diversity (§2.3)
+e.g.,TaskCraft (Shi et al., 2025), ARE (Andrews et al., 2025), AutoEnv (Zhang et al., 2025b), AgentGen (Hu et al., 2025c),
+AgentGym (Xi et al., 2024), AgentBank (Song et al., 2024), SWE-Gym (Pan et al., 2025a), R2E-Gym (Jain et al., 2025),
+SWE-Smith (Yang et al., 2025a), RLVE-Gym (Zeng et al., 2025),etc.
+Stage 2: Task
+Execution (§3)
+Interactivity (§3.1)
+e.g.,RandomWorld (Sullivan et al., 2025), AppWorld (Trivedi et al., 2024), BrowseMaster (Pang et al., 2025),
+MCP-Bench (Wang et al., 2025e), OSWorld-MCP(Jia et al., 2025a), WebShop (Yao et al., 2023a), FTRL (Ye et al., 2025c),
+AndroidWorld (Rawles et al., 2025), MiroThinker (Team et al., 2025), AgentScaler (Fang et al., 2025),etc.
+Realism (§3.2)
+e.g.,Tongyi DR (Tongyi DeepResearch Team, 2025), AgentScaler (Fang et al., 2025), FTRL (Ye et al., 2025c),
+WebShop (Yao et al., 2023a), WebArena (Zhou et al., 2023), OSWorld (Xie et al., 2024), OSWorld-G (Xie et al., 2025),
+τ2-bench (Barres et al., 2025), AgentSociety (Zhang et al., 2025c), ARE (Andrews et al., 2025),etc.
+Stage 3:
+Feedback (§4)
+Density (§4.1) e.g.,VerlTool (Jiang et al., 2025), Agent-RLVR (Da et al., 2025), Toolrl (Qian et al., 2025), SRM (Ma et al., 2025b),
+ThinkPRM (Khalifa et al., 2025), Web-Shepherd (Chae et al., 2025), PR-Clip-Delta (Gao et al., 2024b),etc.
+Granularity (§4.2) e.g.,AdaCtrl (Huang et al., 2025c), Toolrl (Qian et al., 2025), R1-Searcher (Song et al., 2025), RaR (Gunjal et al., 2025),
+Rubicon (Huang et al., 2025e), RuscaRL (Zhou et al., 2025), DR Tulu (Shao et al., 2025),etc.
+Automation (§4.3) e.g.,JudgeLRM (Chen et al., 2025c), GenRM-CoT (Zhang et al., 2025e), REW ARDAGENT (Peng et al., 2025),
+ARMAP (Chen et al., 2025d), RaR (Gunjal et al., 2025), Rubicon (Huang et al., 2025e),etc.
+Objectivity (§4.4) e.g.,RM-7B (Su et al., 2025a), General-Reasoner (Ma et al., 2025a), Rlpr (Yu et al., 2025b), BRPO (Jia et al., 2025b),
+Nemotron-Crossthink (Akter et al., 2025), Omni-Thinker (Li et al., 2025a), ARE (Andrews et al., 2025),etc.
+Robustness (§4.5)
+e.g.,ScoreDiff (Lin et al., 2024b), MONA (Farquhar et al., 2025), PAR (Fu et al., 2025), RRM (Liu et al., 2024a),
+InfoRM (Miao et al., 2024), RRM (Liu et al., 2024a), RM-7B (Su et al., 2025a), Rubicon (Huang et al., 2025e),
+Trinity-RFT (Pan et al., 2025b), Tongyi DR (Tongyi DeepResearch Team, 2025),etc.
+Figure 2: GEF-aligned taxonomy of environment scaling with dimensions forTask Generation,Task Execution, and
+Feedback. Representative works are illustrated as leaves on the branches.
+2025a), where agents can explore in the environ-
+ment, accumulate experience, and finally acquire
+new knowledge or skills. We formalize this interac-
+tive process as theGeneration-Execution-Feedback
+(GEF) loop, illustrated in Figure 1. In each it-
+eration, the environment first generates diverse
+tasks, then the agent executes them within the envi-
+ronment, producing action-observation trajectories.
+The environment subsequently evaluates these roll-
+outs and retains useful experience for subsequent
+training. Repeated iterations of this loop progres-
+sively refine the policy and expand the agent’s ca-
+pabilities. In this paradigm, the environment is no
+longer a mere container for agents’ activities but an
+active producer of experiential data, underscoring
+the growing need for scaling environments to cre-
+ate a more complex, realistic, and richly interactive
+world (CAMEL-AI, 2025)2.
+Recent research has embraced this trend of scal-
+ing the environment from different perspectives.
+Systems like AgentGen (Hu et al., 2025c) and
+GEM (Liu et al., 2025c) devise heterogeneous en-
+vironments to increase the diversity of the gener-
+ated tasks. R-Zero (Huang et al., 2025a) proposes
+a challenger-solver framework that autonomously
+2Unlike prior work (Gao et al., 2025), we adopt a broad
+view of the environment: everything external to the current
+agent, including the state space, the executable action space,
+the design of feedback for interaction and evaluation, and the
+activities of users and other agents, is considered part of it.
+Illustrative examples are shown in Figures 3 and 4.
+generates increasingly difficult tasks. Random-
+World (Sullivan et al., 2025) scales up the inter-
+activity by procedural generation of diverse tools
+for agents to access. ARE (Andrews et al., 2025)
+develops an event-driven environment that supports
+asynchronous interactions that conform to realis-
+tic settings. However, a systematic analysis that
+connects these research directions remains absent.
+Therefore, we comprehensively investigate cur-
+rent environment scaling methods and propose a
+unified taxonomy aligned with the stages of the
+GEF loop, adopting a pioneering environment-
+centric perspective. In thetask generationstage,
+we categorize methods intocomplexity scaling,
+dynamic scaling, anddiversity scaling, which to-
+gether characterize an environment’s ability to gen-
+erate challenging, adaptive, and diverse tasks con-
+tinuously. In thetask executionstage, we highlight
+interactivityandrealism, since these properties de-
+termine the richness and fidelity of the interaction
+data from which agents learn. In thefeedback
+stage, we categorize the scaling of evaluative sig-
+nals alongdensity,granularity,automation,objec-
+tivity, androbustness. Beyond this taxonomy, we
+also analyze implementation frameworks, applica-
+tions, challenges, and future frontiers. Representa-
+tive works are listed in Figure 2.
+The survey is organized as follows. We first cate-
+gorize representative environment scaling methods
+along the three-stage taxonomy: task generation
+2
+
+
+--- PAGE 3 ---
+(§2), task execution (§3), and feedback (§4), high-
+lighting challenges and frontiers in each dimension.
+We then analyze implementation frameworks in §5
+and future directions in §6. More background (§A),
+and discussions of method comparisons (B), evalu-
+ation benchmarks (§C), and applications (§D) can
+be found in the Appendix.
+2 Stage 1: Task Generation
+In the task generation stage, the environment is
+required to propose challenging tasks that push the
+agent toward its capability boundary. Scaling at
+this stage targets three aspects of the task design:
+increasing difficulty3 (complexity scaling§ 2.1),
+introducing dynamics (dynamic scaling§ 2.2), and
+expanding diversity (diversity scaling§ 2.3). An
+illustrative example is shown in Figure 3.
+2.1 Complexity Scaling
+Static complexity increases a task’s inherent struc-
+tural intricacy, moving beyond single-step com-
+mands to challenges defined by dependencies, log-
+ical flows, and hierarchical relationships. A typ-
+ical scenario is tool use, from early single-step
+tasks to multi-turn, multi-step scenarios, where
+complexity scales up as the number of turns and
+steps increases (Qin et al., 2023; Patil et al., 2024;
+Yao et al., 2024; Ye et al., 2025b). More sophis-
+ticated tasks exhibit hierarchical or compositional
+structure, where high-level objectives are decom-
+posed into nested sub-goals, requiring agents to
+solve novel problems by recombining acquired
+skills (Shao et al., 2023; Yu et al., 2025a; Shi
+et al., 2025; Wu et al., 2025b,a). Building on
+this, TaskCraft (Shi et al., 2025) expands tasks’
+structure both in depth (longer sequences of tool
+executions) and in width (multiple sub-goals per
+objective), thus enhancing hierarchical reasoning.
+Further escalating this complexity, conditional and
+graph-based tasks involve non-linear structures
+with branching logic, where planning must adapt
+dynamically to intermediate outcomes (Tao et al.,
+2025b; Li et al., 2025b; Tao et al., 2025a; Liu et al.,
+2025a). Such designs lead to significant perfor-
+mance gains, as shown in Table 1, highlighting the
+importance of scaling up tasks’ complexity to foster
+robust and generalizable reasoning strategies.
+3For clarity, incomplexity scaling, we only consider the
+intrinsic difficulty of a task (i.e., static complexity). We group
+the temporal evolution of task difficulty (dynamic complexity)
+together with changes in the environment itself under the
+dynamic scalingsubsection.
+Future FrontiersThe next step in scaling up
+task complexity involves: 1) broadening the width
+by expanding from a limited set of tools to more
+versatile, multimodal tools, and addressing increas-
+ingly complex scenarios that go beyond simple tool
+invocation and web navigation, and 2) increasing
+the depth. However, most current errors arise due
+to context limitations, and synchronous RL frame-
+works are inefficient at supporting the scaling of
+task depth, which further exacerbates these issues.
+Future environmental designs should prioritize sup-
+porting flexible, independent updates through asyn-
+chronous RL frameworks.
+2.2 Dynamic Scaling
+Scaling dynamics focuses on creating an environ-
+ment that changes task complexity based on agent
+performance, helping agents learn and adapt to
+new challenges and goals. This involves schedul-
+ing tasks of varying difficulty levels (curriculum
+learning) based on agent performance metrics, such
+as success rate (SR) or progress rate (PR), or tar-
+geting newly acquired or weaker skills for focused
+training (Zeng et al., 2025; Liang et al., 2024; Zala
+et al., 2024; Qi et al., 2025; Xi et al., 2024; Cheng
+et al., 2025; Zala et al., 2024). For instance, Agent-
+Gen (Hu et al., 2025c) introduces a bidirectional
+task variation method, adjusting task complexity
+upwards or downwards to match the agent’s ca-
+pabilities, while EnvGen (Zala et al., 2024) iter-
+atively generates embodied environments that fo-
+cus on the skills where agents are weak at. More
+recent advances introduce a challenger-solver co-
+evolving pipeline, where the challenger proposes
+near-boundary tasks based on the solver’s uncer-
+tainty, and the solver improves by training on fil-
+tered task sets, resulting in progressively more
+difficult curricula and improved reasoning perfor-
+mance (Huang et al., 2025a). A similar conclusion
+is drawn by Zeng et al. (2025), where adaptively
+shifting a sliding window of difficulty (ensuring ap-
+propriately challenging problems throughout train-
+ing) leads to superior performance gains and im-
+proved learning efficiency.
+Future FrontiersDespite the benefits of adap-
+tively changing environments and task difficul-
+ties, most current methods are limited to verifiable
+tasks or require manual intervention to ensure high-
+quality task generation (Huang et al., 2025a; Zeng
+et al., 2025). Future designs may focus on devel-
+oping systematic principles for non-verifiable tasks
+3
+
+
+--- PAGE 4 ---
+User
+Environment
+ Task
+Initial State
+Gold Final State
+User Intent
+Check
+Conference
+Dates
+Book Flight
+Book Hotel
+Notify and 
+Share
+Current Task
+Simpler Task
+ Agent 
+Performance
+Harder Task
+Single-hop
+Task 
+Generation
+I will attend ACL 2026. Please help me
+register for the conference, book my
+flights and hotel, ...
+"conference": {
+        "conference_name": "ACL 2026",
+        "dates": ...
+        "location": ...
+         "hotel": {},
+         ...
+         }
+"conference": {
+        "conference_name": "ACL 2026",
+        "dates": ["2026-07-02", 
+                       "2026-07-07"]
+        "location": ...
+         "hotel": {
+             "hotel_id": "Hotel SD",
+             “address”: ...
+             "check_in": "2026-07-01",
+             "check_out": "2026-07-07",
+             "status": "booked"
+           },
+         ...
+         }
+Subtask 6: Book Hotel
+Search Flight
+Search Hotel
+Register
+Conference
+Plan Local
+Transoport
+Add to Calendar
+Diversity Scaling 
+User Intent: I will attend ACL 2026. Please help
+me register for the conference, book my flights
+and hotel, add the sessions to my calendar, plan
+airport transfers and local transportation, and
+coordinate with my collaborators for meetings.
+class CreateConferenceSchedule(Tool):
+    def __call__(
+        data: Dict[str, Any],
+        Details: Dict[str, Any]
+        ) -> str:
+        conference = data["conference"]
+        ...
+        return ...
+"conference": {
+           "conference_name": ...
+           "dates": ...
+           "location": ...
+           ...
+           "registration_status": ...
+           }
+“meeting”: ...
+“party”: ...
+State Space
+Action Space
+MCPMCP
+Realism Scaling 
+Interactivity Scaling 
+Dynamic 
+Scaling 
+Asynchronous
+Event
+LLM  
+Tool Call
+Offline  
+Database
+Social 
+Interaction
+Sequential Graph-based
+Static Complexity Scaling
+Dynamic 
+Complexity
+Scaling
+Scaling Arrow
+Pipeline Arrow
+Figure 3: Illustration of environment scaling in thetask generationandtask executionstages, using the example
+of conference scheduling. Given a user intent, the environment produces a set of tasks for the agent to complete.
+Scaling in the task generation stage coverscomplexity scaling,dynamic scaling, anddiversity scaling, while in the
+task execution stage scaling encompassesinteractivity scalingandrealism scaling.
+while also making automated task generation more
+reliable.
+2.3 Diversity Scaling
+Scaling the diversity of environments and tasks is
+crucial for preventing agents from overfitting to spe-
+cific action patterns, thereby fostering more robust
+and generalizable performances (Hu et al., 2025c;
+Huang et al., 2025a). Althoughtask-level diversity
+scalingmethods can generate tasks with different
+objectives and levels of complexity within a fixed
+environment (Huang et al., 2025a), enabling the
+agent to gradually improve, Andrews et al. (2025)
+argues that simple tasks in complex environments
+may be more effective than complex tasks in simple
+ones. This suggests that greater emphasis should be
+placed onenvironment-level diversity scaling. For
+instance, AgentGym (Xi et al., 2024) and Agent-
+Bank (Song et al., 2024) utilize environments from
+various domains (e.g., Web, embodied AI, tool use,
+and programming) showing that heterogeneity im-
+proves performance on both in-domain and out-
+of-domain tasks. More recent advances explore
+to automatically construct agentic environments
+from either pre-defined (Shi et al., 2025; Andrews
+et al., 2025; Yang et al., 2025a; Jain et al., 2025)
+or continuously refined (Hu et al., 2025c; Zhang
+et al., 2025b) tool and application suites. As shown
+by Zhang et al. (2025b), although no single learn-
+ing strategy can handle all cases as environment
+diversity scales up, the performance upper bound
+achievable across all environments increases con-
+sistently.
+Future FrontiersA key challenge for scal-
+ing diversity is the diminishing marginal utility
+of merely adding more heterogeneous environ-
+ments. Future environment designs should there-
+fore not only scale diversity, but develop adaptive
+mechanisms for selecting or composing learning
+strategies tailored to heterogeneous environments
+(Zhang et al., 2025b).
+3 Stage 2: Task Execution
+In the task execution stage, interaction takes the
+form of the agent taking an action and receiving
+an observation from the environment. We organize
+works towards environment scaling in this stage
+into two dimensions: interactivity scaling and real-
+ism scaling (Figure 3).Interactivity(§ 3.1) learns
+how agent performance affected by the frequency
+of tool interaction, whilerealism(§ 3.2) focuses on
+making observations more realistic to enhance the
+interaction quality.
+4
+
+
+--- PAGE 5 ---
+3.1 Interactivity Scaling
+Interactivity concerns whether the environment is
+executable and whether the agent is blind to the
+returns of intermediate steps. In non-interactive
+settings, agents are evaluated against a single static
+ground-truth solution path, even though there may
+in fact exist diverse paths to successful task comple-
+tion (Deng et al., 2023; Kapoor et al., 2024; Rawles
+et al., 2023; Qin et al., 2023). Consequently, such
+static supervision fails to credit alternative correct
+solutions and limits agents’ ability to generalize to
+novel tasks (Sullivan et al., 2025; Xie et al., 2024;
+Rawles et al., 2025). Recent environment designs
+start to allow agents to interactively invoke real-
+world APIs, call functions, generate codes, or in-
+teract through GUI (Wang et al., 2024; Yao et al.,
+2023a; Trivedi et al., 2024; Sullivan et al., 2025)
+and to dynamically adapt subsequent actions based
+on intermediate results.Width scaling methods
+focus on enabling parallel tool invocation (Pang
+et al., 2025) and broadening the interaction dimen-
+sion (e.g., facilitating flexible switching between
+GUI operations and tool invocations (Jia et al.,
+2025a)), whiledepth scaling methodsfocus on effi-
+cient tool-use context management. For example,
+MiroThinker (Team et al., 2025) removes weakly
+related tool calls from the context, thereby freeing
+up capacity to scale up tool-use depth and yield-
+ing consistent performance gains across various
+benchmarks.
+A bottleneck for such scaling lies in the cost of
+APIs calls. To alleviate this issue, several recent
+advances implement an offline realistic database
+as the environment (Tongyi DeepResearch Team,
+2025; Fang et al., 2025; Ye et al., 2025c), using
+function calls to read from and write to the database
+state, thereby keeping the cost of scaling up interac-
+tivity within a reasonable budget while preserving
+some realism.
+Future FrontiersWhile scaling interactivity
+enables richer tool use, it also introduces problems
+like overlong responses, diminishing marginal re-
+turns from additional tool calls, and escalating costs
+(Team et al., 2025). Moreover, efficacy diminishes
+in scenarios requiring the combination of multiple
+tools (Jia et al., 2025a), especially as the emerg-
+ing paradigm of thinking with images (Su et al.,
+2025b) introduces multi-modal tool-call returns,
+making their fusion significantly more challeng-
+ing. Future environment designs should therefore
+prioritize optimizing the efficiency and quality of
+heterogeneous real-world tool invocation.
+3.2 Realism Scaling
+Realism aims to ensure that observations obtained
+from the environment remain consistent with the
+real world.In tool-use scenarios, despite the bene-
+fits brought by the Model Context Protocol (MCP)
+(Anthropic, 2024; Luo et al., 2025b; Wang et al.,
+2025e; Fan et al., 2025), which integrates hetero-
+geneous tools into a unified context and greatly
+improves the efficiency of tool use, directly calling
+APIs in real environments still faces challenges of
+monetary cost and lack of robustness (Song et al.,
+2023; Wu et al., 2025b; Mastouri et al., 2025; Prab-
+hakar et al., 2025). Previousmodel-basedenviron-
+ment designs use LLMs as a world model (Hao
+et al., 2023; Ge et al., 2024; Tang et al., 2024)
+or to simulate the results of tool calls (Qin et al.,
+2023; Lu et al., 2025a; Sun et al., 2025), reducing
+overhead and avoiding implementation errors but
+inevitably sacrificing realism. Facing this dilemma,
+offline-database methods(Tongyi DeepResearch
+Team, 2025; Fang et al., 2025; Ye et al., 2025c)
+make a trade-off by using a snapshot of a real-world
+database as the interaction environment, thereby
+preserving a relatively realistic simulation (e.g.,
+tool-chain failures, asynchronous external events).
+In Computer-Use scenarios,earlier works mainly
+construct on Q&A over static webpage screenshots
+(Mialon et al., 2023; Deng et al., 2023; Sun et al.,
+2022; Kapoor et al., 2024), rather than actually
+operating in real executable environments. This
+idealized setting makes agents brittle and prone to
+failure in real-world conditions (e.g. similar but-
+tons, intrusive popup windows, and heterogeneous
+user interfaces) that demand context awareness and
+fine-grained control (Xie et al., 2025). To miti-
+gate these, recent advances instead adopt real ex-
+ecutable environments that involve coding (Yang
+et al., 2023), web browser navigation (Yao et al.,
+2023a; Zhou et al., 2023), and application control
+across operating systems (Xie et al., 2024).
+When extending to themulti-agent setting, in-
+teractions are no longer limited to those between
+agents and tools, but also occur between agents
+themselves. Agents may coordinate or compete
+with one another, so each agent’s behavior natu-
+rally becomes part of the environment for the others
+(Tran et al., 2025; Qian et al., 2024; Li et al., 2024;
+Zhang et al., 2024; Barres et al., 2025). Under this
+setting, realism scaling concerns whether the envi-
+ronment provides reliable underlying infrastructure
+5
+
+
+--- PAGE 6 ---
+and communication mechanisms (Andrews et al.,
+2025; Zhang et al., 2025c; Li et al., 2023; Gao et al.,
+2024a) such that, as the number of agents grows,
+complex social and economic phenomena (e.g., in-
+formation diffusion, opinion polarization, and herd-
+ing effects (Yang et al., 2025b; Zhang et al., 2025c))
+can emerge and be meaningfully simulated. For
+instance, Zhang et al. (2025c) adopts the MQTT
+communication protocol to support asynchronous
+decision making among autonomous agents, while
+Andrews et al. (2025) decouples agent and envi-
+ronment clocks and treats other agents’ activities
+as independent events, thereby allowing the world
+state to evolve asynchronously and supporting the
+collection of more realistic experiential data.
+Future FrontiersRealistic simulation has
+long been a fundamental open challenge. Most ex-
+isting environments follow a ReAct-style paradigm
+(Yao et al., 2023b), assuming that the environment
+remains static between an agent’s observation and
+action. However, information arrives as overlap-
+ping streams in real world so that perception and
+action should occur concurrently (Andrews et al.,
+2025). Future environment designs should place
+greater emphasis on such asynchronous settings,
+while also exploring ways to unlock richer scenar-
+ios and modalities.
+4 Stage 3: Feedback
+In the feedback stage, the environment assesses
+the trajectories collected during task execution and
+provides feedback for subsequent training. Scaling
+at this stage focuses on how feedback is provided,
+including its frequency and richness (density§ 4.1
+andgranularity§ 4.2), its level of automation (au-
+tomation§ 4.3), as well as how objectively and
+reliably it is delivered (objectivity§ 4.4 androbust-
+ness§ 4.5), as shown in Figure 4.
+4.1 Density Scaling
+The density of feedback refers to how frequently
+evaluative signals are provided, typically includ-
+ing trajectory-level outcome-based rewards and
+step-level process-based rewards.Trajectory-level
+outcome-based rewards(Jiang et al., 2025; Da
+et al., 2025; Qian et al., 2025; Wang et al., 2025b)
+are relatively sparse and contribute to more sta-
+ble training, especially in tasks like mathemati-
+cal reasoning and code generation (DeepSeek-AI
+et al., 2025). However, it is challenging to credit
+whether an intermediate step contributes to or hin-
+ders task completion in more complex, multi-step
+tasks.Step-level process-based rewards(Khalifa
+et al., 2025; Chae et al., 2025; Gao et al., 2024b;
+Ma et al., 2025b; Park et al., 2025), often combined
+with outcome-based rewards, in contrast, provide
+denser supervision and more detailed guidance.
+Still, their benefits are not consistent, with per-
+formance in natural language tasks (e.g., creative
+writing) being inferior to that in logical-coherent
+tasks (e.g., coding), and they face the problem of
+reward hacking, where trivial patterns receive high
+rewards (Ma et al., 2025b; Gao et al., 2024b). Ef-
+forts like PR-Clip-Delta (Gao et al., 2024b) utilize
+reward differences between adjacent steps as re-
+wards, clipping them if they exceed a predefined
+threshold, which helps mitigate repetitive behavior
+and the training instability associated with step-
+level rewards.
+Future FrontiersFuture reward design needs
+to further explore the underlying mechanisms of
+reward models as well as their interpretability. Ef-
+forts should aim to combine the training stability of
+trajectory-level rewards and the fine-grained eval-
+uation benefits of step-level rewards, expanding
+their application to more domains. Meanwhile,
+as current reward models are mostly poorly cali-
+brated (Park et al., 2025), assigning overly opti-
+mistic scores to some intermediate steps, future
+designs should focus on addressing such biases.
+4.2 Granularity Scaling
+Granularity scaling refers to increasing the level of
+detail in feedback as well as enriching the forms
+of feedback provided. In earlier stages, evalua-
+tive feedback typically consisted of binary signals
+(Christiano et al., 2017a; Ibarz et al., 2018) or a sin-
+gle numeric score (Stiennon et al., 2022; Ouyang
+et al., 2022). At finer granularities, the evaluative
+feedback on agents’ performances is broken down
+into structured components, such as a set of scores
+across multiple criteria like correctness and for-
+mat, offering more informative guidance (Huang
+et al., 2025c; Qian et al., 2025; Song et al., 2025).
+TheRubrics as Rewardsframework (Gunjal et al.,
+2025; Huang et al., 2025e; Zhou et al., 2025; Zhang
+et al., 2025d; Viswanathan et al., 2025) further de-
+composes task requirements into tangible, human-
+interpretable criteria. By designing rewards as
+checklist-style, instance-specific rubrics, it pro-
+vides a middle ground between binary correctness
+signals and broad preference rankings.
+6
+
+
+--- PAGE 7 ---
+Agent
+Environment
+Form
+ Feedback
+Check
+Conference
+Dates
+Book Flight
+Experience
+Task Execution 
+S u b t a s k  6 :  B o o k  H o t e l
+Read: check_availability(...)
+Read: check_budget(...)
+Read: get_rate_plan(...)
+Write: create_payment(...)
+Write: book_reservation(...)
+Read: get_invoice(...)
+Density Scaling
+RL Training
+R o l l o u t  T r a j e c t o r y :  C o n f e r e n c e  S c h e d u l i n g
+Automation Scaling
+LLM 
+Judge 
+Human 
+Judge 
+Reward 
+Model
+Feedback Design
+Book Hotel
+Notify and 
+Share
+Search Flight
+Search Hotel
+Register
+Conference
+Plan Local
+Transoport
+Add to 
+Calendar
+Check
+Availability
+Get Rate
+Plan
+Check
+Budget
+Create
+Payment
+Book
+Reservation
+Get 
+Invoice
+Step-Level
+Rewards
+Outcome-based
+Rewards
+Scaling Arrow
+Pipeline Arrow
+Action Space
+State Space
+Hard 
+Match
+Numerical
+Score
+Rubrics as
+Rewards
+Granularity Scaling
+Noise Reward 
+Hacking
+Latencies &
+Crushes
+Robustness Scaling
+Objectivity
+Scaling
+Non-Verifiable
+Domain
+Verifiable
+Domain
+Evaluate
+Interact
+Figure 4: Illustration of environment scaling in thefeedbackstage using a conference-scheduling example. The
+agent first executes tasks in the environment and produces action-observation trajectories. The environment then
+evaluates these trajectories and returns feedback, yielding the experience used to train the agent. Scaling in the
+feedback stage coversdensity,granularity,automation,objectivity, androbustness.
+Future FrontiersDespite rubrics at finer gran-
+ularity providing more detailed information than a
+simple overall numeric evaluation, their predefined
+nature by humans and reliance on internal, maybe
+outdated parametric knowledge will lead agents to
+exploit internal patterns rather than explore exter-
+nal knowledge (Shao et al., 2025). Future work
+should allow rubrics to co-evolve with the expand-
+ing boundaries of knowledge.
+4.3 Automation Scaling
+Automation scaling involves the shift of the feed-
+back mechanism from slow, costly, and labor-
+intensive human feedback to automated evalua-
+tions. The previousReinforcement Learning from
+Human Feedback (RLHF)framework heavily re-
+lies on human annotators, making it difficult to
+scale (Sheng et al., 2025; Hu et al., 2025a; Chris-
+tiano et al., 2017b). Recent works adopt LLM-
+as-a-Judge, train generative reward models, or uti-
+lize agentic workflows with external tools to facili-
+tate the feedback process.LLM-as-a-Judge(Chen
+et al., 2025c; Zheng et al., 2023; Gunjal et al., 2025;
+Huang et al., 2025e) directly prompts off-the-shelf
+LLMs to provide comparative preferences or nu-
+meric scores across multiple aspects.Training-
+based methods(Chen et al., 2025d; Zhang et al.,
+2025e) train a reward model with synthesized ra-
+tionales or trajectories to classify whether user in-
+tent is fulfilled, significantly outperforming simple
+prompt engineering but at the cost of limited gener-
+alization and higher training costs.Agentic meth-
+ods(Peng et al., 2025) further incorporate external
+searching tools to help verify factual accuracy and
+assess instruction-following ability, offering more
+reliable guidance, though there is still room for
+improvement in workflow efficiency and reward
+accuracy.
+Future FrontiersAutomation magnifies risks
+such as the propagation of biases inherent in LLMs,
+like verbosity bias (favoring longer responses),
+position bias (favoring answers in certain posi-
+tions), egocentric bias (preferring self-generated
+responses), and so on (Zheng et al., 2023). It also
+introduces the risk of reward hacking, where intel-
+ligent agents exploit loopholes in the reward model
+to achieve high scores, thereby deviating from the
+intended goals and even causing the model to crash.
+7
+
+
+--- PAGE 8 ---
+Future work should focus on balancing the criti-
+cal trade-off between scalability and security, with
+an emphasis on developing robust risk mitigation
+strategies as automation scales.
+4.4 Objectivity Scaling
+Automated verification by LLMs may inevitably
+introduce biases and noise, while human evalua-
+tion is also subjective and limited by constrained
+knowledge. Therefore, it is necessary to elimi-
+nate subjectivity in environmental feedback de-
+signs. Objectivity scaling aims to reduce these
+biases and make automated verifiers fairer. De-
+spite theReinforcement Learning with Verifiable
+Rewards (RLVR)paradigm (Lambert et al., 2025)
+achieving great success in some easy-to-verify do-
+mains (e.g., mathematical reasoning, code genera-
+tion (Shao et al., 2024; DeepSeek-AI et al., 2025)),
+it still falls short in creative domains (e.g., writing,
+medical consultation, and policy making), where
+ground truth is often missing, and verification re-
+mains open, making it difficult to reach a unified
+standard. Recent advances aim to extend RLVR
+to these hard-to-verify domains (Andrews et al.,
+2025; Ma et al., 2025a; Akter et al., 2025; Su et al.,
+2025a; Yu et al., 2025b; Liu et al., 2025b; Gunjal
+et al., 2025; Huang et al., 2025e; Li et al., 2025a).
+For instance, BRPO (Jia et al., 2025b) introduces a
+pairwise generative reward model designed to offer
+comparative quality scores, avoiding the direct scor-
+ing of creativity in writing materials. Works like
+ARE (Andrews et al., 2025) combine parameter-
+matching hard checks (e.g., verifying email id) with
+generative rubric-based soft checks to ensure rela-
+tively fair evaluation.
+Future FrontiersIt is struggling to provide
+a unified standard during evaluation in domains
+like creative writing. In future work, when extend-
+ing to broader domains and more modalities (e.g.,
+the aesthetic evaluation of images and videos), the
+challenges of subjectivity will become even more
+pronounced. Extending RLVR to more scenarios
+or finding other ways to eliminate subjectivity will
+remain a crucial open challenge and a key frontier
+in the development of more intelligent agents.
+4.5 Robustness Scaling
+Feedback robustness requires the environment to
+provide stable and reliable reward signals.Reward-
+level robustnessconcerns the stability of the reward
+itself, since such signals may be inherently noisy
+or susceptible to hacking (agents learning unde-
+sirable and tricky behavioral patterns that obtain
+high rewards without achieving the intended goals).
+To mitigate noise, Lin et al. (2024b) and Su et al.
+(2025a) generate soft probabilistic rewards with
+generative verifiers. To prevent reward hacking,
+Farquhar et al. (2025) evaluates the future utility
+of actions through an overseer, constraining un-
+stable behaviors while preserving explainability.
+Huang et al. (2025e) develops a defense rubric that
+penalizes sycophantic praise toward user prompts
+and overly flattering self-assessments in responses,
+encouraging the model to produce more substan-
+tive content.Environment-level robustnessis also
+crucial for agents, as environmental instabilities
+(e.g., delays, crashes, corrupted tool outputs) may
+also undermine feedback reliability and degrade the
+training process. To handle such failures, Trinity-
+RFT (Pan et al., 2025b) proposes asynchronous in-
+ference and retry mechanisms, while Tongyi Deep-
+Research Team (2025) employs caching, retrying
+failed calls, and switching to similar providers to
+prevent corrupted trajectories. Both approaches
+contribute underlying frameworks that ensure sta-
+ble feedback.
+Future FrontiersFuture reward designs
+should prioritize both efficacy and the prevention of
+hacking through tricky patterns, with greater atten-
+tion also given to the development of more robust
+feedback mechanisms and underlying frameworks.
+5 Implementation
+5.1 Environmental Designs
+In this section, we discuss environmental design
+choices across domains. InTool-Usescenarios,
+environmental designs prioritize expanding the in-
+teractivity width and depth. This involves support-
+ing deeper tool call sequences to solve more com-
+plex tasks and incorporating more general, versatile
+tools to handle tasks across a broader range of do-
+mains.
+Similarly,Deep Researchscenarios focus on
+enabling agents to orchestrate diverse search and
+browsing APIs during task generation, as well as ro-
+bust retrieval and reasoning through long contexts.
+For example, DR Tulu agent infrastructure (Shao
+et al., 2025) optimizes a unified MCP-based tool
+backend through global caching and asynchronous
+process lock, supporting high-concurrency opera-
+tions. ARE (Andrews et al., 2025) further trans-
+forms tool-use benchmarks into separate applica-
+8
+
+
+--- PAGE 9 ---
+tions, integrating mobile use and tool use into a
+unified environment.
+InSoftware Engineering (Coding)scenarios,
+designs emphasize whether the agent can actually
+execute code and whether the process can be re-
+produced. Docker (Merkel et al., 2014) is com-
+monly utilized as the basis of execution sandbox,
+as it ensures consistency across different machines
+through standard Dockerfiles while also enabling
+the safe execution of code within an isolated vir-
+tual environment, preventing potential safety is-
+sues (Yang et al., 2023; Jimenez et al., 2023; Yang
+et al., 2025a).
+Web Navigationscenarios also focus on realism
+and interactivity scaling. WebArena (Zhou et al.,
+2023) delivers websites in self-contained Docker
+images as well, avoiding unexpected content or con-
+figuration changes. WebShop (Yao et al., 2023a)
+offers a diverse range of semantic action space
+(searching queries and choosing buttons), with its
+modular architecture facilitating scaling to new
+web tasks and domains. VisualWebArena (Koh
+et al., 2024b) further introduces a novel Classifieds
+website built on OSClass, a robust open-source
+Content Management System (CMS), supporting
+visually grounded tasks such as posting, searching,
+and commenting, thereby offering a more interac-
+tive environment for user engagement.
+InComputer Usescenarios, in addition to in-
+teractivity and realism, data collection efficiency
+and diversity integration (e.g., cross-OS tasks, het-
+erogeneous tools) are also key concerns. Open-
+CUA (Wang et al., 2025d) and OSWorld (Xie et al.,
+2024) provide infrastructures that support efficient
+task annotation and the real-time capture of user in-
+teractions. UI-TARS-2 (Wang et al., 2025a) unifies
+GUI operations and SDK function calls into a ver-
+satile platform, supporting a variety of task kinds
+and maintaining long-lived states across intricate,
+multi-step interactions.
+InEmbodiedscenarios, tasks involve requiring
+agents to follow instructions, ground objects in
+photo-realistic 3D spaces, answer questions, or per-
+form multi-step tasks (Weihs et al., 2021; Das et al.,
+2018). These tasks require environments to main-
+tain real-world realism, such as actual grounding
+and collision avoidance. Frameworks like ALF-
+World (Shridhar et al., 2020) provide the necessary
+infrastructure for abstract reasoning and concrete
+execution. More recently, Genie 3 (Parker-Holder
+and Fruchter, 2025) has further improved real-time
+interactivity and long-horizon consistency, provid-
+ing a fertile foundation for the advancement of
+future LLM agents.
+5.2 Implementation Challenges
+A key challenge in environmental design is the
+Generator-Verifier Asymmetry(Wei, 2025), which
+refers to the mismatch between the intelligence re-
+quired for the generator and that required for the
+verifier. Ineasy-to-verifydomains (e.g., mathemat-
+ics and programming (Wei et al., 2025; Jimenez
+et al., 2023; Phan et al., 2025)), task generation
+can be difficult (scaling up high-quality, non-trivial
+tasks is challenging), while verification is relatively
+easy and computationally inexpensive. In contrast,
+ineasy-to-generatedomains (e.g., creative writ-
+ing and healthcare (Lin et al., 2024a; Arora et al.,
+2025)), it is easy to propose open-ended and chal-
+lenging tasks, but verification may involve subjec-
+tivity or require expert knowledge. Future envi-
+ronmental designs may allow the generator and
+verifier to co-evolve, tapping into the potential of
+using a powerful generator as a verifier to stimu-
+late the development of even more powerful gen-
+erators (Huang et al., 2025a; Hong et al., 2025;
+Lu et al., 2025c; Chen et al., 2025b; Wang et al.,
+2025c). See more details are in Appendix A.
+6 Future Directions
+Co-Evolution via Embedded External Tools
+As the complexity of task increases, feedback
+mechanisms must scale in order to avoid sparse,
+noisy, or misaligned learning signals. Future en-
+vironments can achieve this by including external
+tools or modules to serve as verifiers, simulators,
+compilers, or executable systems into the learn-
+ing loop. These tools would evolve together with
+the task generation, providing structured, verifiable
+feedback and enabling agents to interact with in-
+creasingly sophisticated challenges. By integrating
+embedded tools with automated evaluators such as
+LLM-based formative signals, environments can
+better support multi-step, open-ended, and creative
+problem solving, while also helping to mitigate the
+Generator-Verifier Asymmetry.
+Scaling Through Generator-Verifier Synergy
+Future environments can encourage stronger gen-
+erators to have the ability to decompose complex
+tasks into smaller subproblems with intermediate
+solutions, making them tractable for weaker veri-
+fiers. This enables scalable supervision in domains
+where holistic verification is difficult such as cre-
+9
+
+
+--- PAGE 10 ---
+ative cultural production and policy-making. In
+contrast, weaker generators could provide diverse
+candidate solutions that could be filtered, ranked,
+or refined by stronger verifiers. By incorporat-
+ing these co-evolving dynamics into the environ-
+ment, the asymmetry between generators and ver-
+ifiers can serve as a catalyst for continuous self-
+improvement.
+Open-Ended, Multi-Agent EnvironmentsFu-
+ture environments can scale to support large-scale
+multi-agent interactions, emergent social dynamics,
+and economic or organizational level simulations,
+providing rich contexts for studying both collabo-
+rative and non-cooperative behaviors in complex
+environments. In particular, scaling to massively
+multi-cultural and multi-lingual settings requires
+scaling environment construction for agents to nav-
+igate the subtle semantics of concepts and values
+that vary across different societies, not only in the
+textual but also in the multi-modal domain (Koh
+et al., 2024a; Huang et al., 2025d). Such open-
+ended and interactive scenarios environments fos-
+ter generalization and strategic planning abilities
+of agents, equipping LLM agents to better handle
+complex, real-world challenges beyond isolated
+task execution.
+7 Conclusion
+The era of experience makes environments cen-
+tral to the development of LLM agents, position-
+ing them as active producers of experiential data
+and underscoring the growing need for scaling en-
+vironments to create a more complex, realistic,
+and richly interactive world. From a pioneering
+environment-centric perspective, our survey pro-
+poses a unified taxonomy that organizes represen-
+tative work across the three-stageGEF loop(task
+generation, task execution, and feedback), together
+with implementation frameworks and key appli-
+cations. Additionally, we surface key challenges
+and highlight future frontiers for advancing agent
+intelligence along each scaling dimension, offer-
+ing valuable insights for future research on agentic
+systems.
+Limitations
+As scaling environments remains an emerging re-
+search topic, relatively few studies have explicitly
+adopted this framing. Thus, we take a broad view
+of environment and organize representative studies
+along theGEF loop(task generation, task execu-
+tion, and feedback) from a pioneering environment-
+centric perspective. While this broader lens brings
+in some adjacent lines of work that may not have
+been explicitly designed from the environment side,
+our taxonomy is both comprehensive and insightful.
+Given the rapid pace of agentic research, some of
+the most recent papers may fall outside this snap-
+shot. We will continue to update this survey as the
+literature evolves.
+Acknowledgments
+We thank the anonymous reviewers for their valu-
+able suggestions and comments. Yuchen Huang
+is supported by the Hong Kong Ph.D. Fellowship
+Scheme (HKPFS).
+References
+Syeda Nahida Akter, Shrimai Prabhumoye, Matvei
+Novikov, Seungju Han, Ying Lin, Evelina Bakhtu-
+rina, Eric Nyberg, Yejin Choi, Mostofa Patwary, Mo-
+hammad Shoeybi, et al. 2025. Nemotron-crossthink:
+Scaling self-learning beyond math reasoning.arXiv
+preprint arXiv:2504.13941.
+Pierre Andrews, Amine Benhalloum, Gerard Moreno-
+Torres Bertran, Matteo Bettini, Amar Budhiraja, Ri-
+cardo Silveira Cabral, Virginie Do, Romain Froger,
+Emilien Garreau, Jean-Baptiste Gaya, Hugo Lau-
+rençon, Maxime Lecanu, Kunal Malkan, Dheeraj
+Mekala, Pierre Ménard, Grégoire Mialon, Ulyana
+Piterbarg, Mikhail Plekhanov, Mathieu Rita, An-
+drey Rusakov, Thomas Scialom, Vladislav V orotilov,
+Mengjue Wang, and Ian Yu. 2025. Are: Scaling
+up agent environments and evaluations.Preprint,
+arXiv:2509.17158.
+Anthropic. 2024. Introducing the model context
+protocol. https://www.anthropic.com/news/
+model-context-protocol.
+Anthropic. 2025. Introducing claude 4. https://www.
+anthropic.com/news/claude-4.
+Rahul K Arora, Jason Wei, Rebecca Soskin Hicks, Pre-
+ston Bowman, Joaquin Quiñonero-Candela, Foivos
+Tsimpourlas, Michael Sharman, Meghan Shah, An-
+drea Vallone, Alex Beutel, et al. 2025. Healthbench:
+Evaluating large language models towards improved
+human health.arXiv preprint arXiv:2505.08775.
+Jinze Bai, Shuai Bai, Yunfei Chu, Zeyu Cui, Kai Dang,
+Xiaodong Deng, Yang Fan, Wenbin Ge, Yu Han, Fei
+Huang, et al. 2023. Qwen technical report.arXiv
+preprint arXiv:2309.16609.
+Victor Barres, Honghua Dong, Soham Ray, Xujie Si,
+and Karthik Narasimhan. 2025. τ 2-bench: Evaluat-
+ing conversational agents in a dual-control environ-
+ment.Preprint, arXiv:2506.07982.
+10
+
+
+--- PAGE 11 ---
+Jonathan Bragg, Mike D’Arcy, Nishant Balepur, Dan
+Bareket, Bhavana Dalvi, Sergey Feldman, Dany Had-
+dad, Jena D. Hwang, Peter Jansen, Varsha Kishore,
+Bodhisattwa Prasad Majumder, Aakanksha Naik, Si-
+gal Rahamimov, Kyle Richardson, Amanpreet Singh,
+Harshit Surana, Aryeh Tiktinsky, Rosni Vasu, Guy
+Wiener, Chloe Anastasiades, Stefan Candra, Jason
+Dunkelberger, Dan Emery, Rob Evans, Malachi
+Hamada, Regan Huff, Rodney Kinney, Matt Latzke,
+Jaron Lochner, Ruben Lozano-Aguilera, Cecile
+Nguyen, Smita Rao, Amber Tanaka, Brooke Vlahos,
+Peter Clark, Doug Downey, Yoav Goldberg, Ashish
+Sabharwal, and Daniel S. Weld. 2025. Astabench:
+Rigorous benchmarking of ai agents with a scientific
+research suite.Preprint, arXiv:2510.21652.
+CAMEL-AI. 2025. Scaling environments for
+agents. https://www.camel-ai.org/blogs/
+scaling-environments-for-agents.
+Hyungjoo Chae, Sunghwan Kim, Junhee Cho, Se-
+ungone Kim, Seungjun Moon, Gyeom Hwangbo,
+Dongha Lim, Minjin Kim, Yeonjun Hwang, Minju
+Gwak, Dongwook Choi, Minseok Kang, Gwanhoon
+Im, ByeongUng Cho, Hyojun Kim, Jun Hee Han,
+Taeyoon Kwon, Minju Kim, Beong woo Kwak,
+Dongjin Kang, and Jinyoung Yeo. 2025. Web-
+shepherd: Advancing prms for reinforcing web
+agents.Preprint, arXiv:2505.15277.
+Delong Chen, Willy Chung, Yejin Bang, Ziwei Ji, and
+Pascale Fung. 2025a. Worldprediction: A benchmark
+for high-level world modeling and long-horizon pro-
+cedural planning.arXiv preprint arXiv:2506.04363.
+Lili Chen, Mihir Prabhudesai, Katerina Fragkiadaki,
+Hao Liu, and Deepak Pathak. 2025b. Self-
+questioning language models.arXiv preprint
+arXiv:2508.03682.
+Nuo Chen, Zhiyuan Hu, Qingyun Zou, Jiaying Wu,
+Qian Wang, Bryan Hooi, and Bingsheng He. 2025c.
+Judgelrm: Large reasoning models as a judge.
+Preprint, arXiv:2504.00050.
+Zhenfang Chen, Delin Chen, Rui Sun, Wenjun Liu, and
+Chuang Gan. 2025d. Scaling autonomous agents via
+automatic reward modeling and planning.Preprint,
+arXiv:2502.12130.
+Yang Cheng, Zilai Wang, Weiyu Ma, Wenhui Zhu,
+Yue Deng, and Jian Zhao. 2025. Evocurr: Self-
+evolving curriculum with behavior code genera-
+tion for complex decision-making.arXiv preprint
+arXiv:2508.09586.
+Paul F Christiano, Jan Leike, Tom Brown, Miljan Mar-
+tic, Shane Legg, and Dario Amodei. 2017a. Deep
+reinforcement learning from human preferences. In
+Advances in Neural Information Processing Systems,
+volume 30. Curran Associates, Inc.
+Paul F Christiano, Jan Leike, Tom Brown, Miljan Mar-
+tic, Shane Legg, and Dario Amodei. 2017b. Deep
+reinforcement learning from human preferences.Ad-
+vances in neural information processing systems, 30.
+Jeff Da, Clinton Wang, Xiang Deng, Yuntao Ma,
+Nikhil Barhate, and Sean Hendryx. 2025. Agent-
+rlvr: Training software engineering agents via guid-
+ance and environment rewards.arXiv preprint
+arXiv:2506.11425.
+Abhishek Das, Samyak Datta, Georgia Gkioxari, Stefan
+Lee, Devi Parikh, and Dhruv Batra. 2018. Embodied
+question answering. InProceedings of the IEEE con-
+ference on computer vision and pattern recognition,
+pages 1–10.
+DeepSeek-AI, Daya Guo, Dejian Yang, Haowei Zhang,
+Junxiao Song, Ruoyu Zhang, Runxin Xu, Qihao Zhu,
+Shirong Ma, Peiyi Wang, Xiao Bi, Xiaokang Zhang,
+Xingkai Yu, Yu Wu, Z. F. Wu, Zhibin Gou, Zhihong
+Shao, Zhuoshu Li, Ziyi Gao, Aixin Liu, Bing Xue,
+Bingxuan Wang, Bochao Wu, Bei Feng, Chengda Lu,
+Chenggang Zhao, Chengqi Deng, Chenyu Zhang,
+Chong Ruan, Damai Dai, Deli Chen, Dongjie Ji,
+Erhang Li, Fangyun Lin, Fucong Dai, Fuli Luo,
+Guangbo Hao, Guanting Chen, Guowei Li, H. Zhang,
+Han Bao, Hanwei Xu, Haocheng Wang, Honghui
+Ding, Huajian Xin, Huazuo Gao, Hui Qu, Hui Li,
+Jianzhong Guo, Jiashi Li, Jiawei Wang, Jingchang
+Chen, Jingyang Yuan, Junjie Qiu, Junlong Li, J. L.
+Cai, Jiaqi Ni, Jian Liang, Jin Chen, Kai Dong, Kai
+Hu, Kaige Gao, Kang Guan, Kexin Huang, Kuai
+Yu, Lean Wang, Lecong Zhang, Liang Zhao, Litong
+Wang, Liyue Zhang, Lei Xu, Leyi Xia, Mingchuan
+Zhang, Minghua Zhang, Minghui Tang, Meng Li,
+Miaojun Wang, Mingming Li, Ning Tian, Panpan
+Huang, Peng Zhang, Qiancheng Wang, Qinyu Chen,
+Qiushi Du, Ruiqi Ge, Ruisong Zhang, Ruizhe Pan,
+Runji Wang, R. J. Chen, R. L. Jin, Ruyi Chen,
+Shanghao Lu, Shangyan Zhou, Shanhuang Chen,
+Shengfeng Ye, Shiyu Wang, Shuiping Yu, Shunfeng
+Zhou, Shuting Pan, S. S. Li, Shuang Zhou, Shaoqing
+Wu, Shengfeng Ye, Tao Yun, Tian Pei, Tianyu Sun,
+T. Wang, Wangding Zeng, Wanjia Zhao, Wen Liu,
+Wenfeng Liang, Wenjun Gao, Wenqin Yu, Wentao
+Zhang, W. L. Xiao, Wei An, Xiaodong Liu, Xiaohan
+Wang, Xiaokang Chen, Xiaotao Nie, Xin Cheng, Xin
+Liu, Xin Xie, Xingchao Liu, Xinyu Yang, Xinyuan Li,
+Xuecheng Su, Xuheng Lin, X. Q. Li, Xiangyue Jin,
+Xiaojin Shen, Xiaosha Chen, Xiaowen Sun, Xiaoxi-
+ang Wang, Xinnan Song, Xinyi Zhou, Xianzu Wang,
+Xinxia Shan, Y . K. Li, Y . Q. Wang, Y . X. Wei, Yang
+Zhang, Yanhong Xu, Yao Li, Yao Zhao, Yaofeng
+Sun, Yaohui Wang, Yi Yu, Yichao Zhang, Yifan Shi,
+Yiliang Xiong, Ying He, Yishi Piao, Yisong Wang,
+Yixuan Tan, Yiyang Ma, Yiyuan Liu, Yongqiang Guo,
+Yuan Ou, Yuduan Wang, Yue Gong, Yuheng Zou, Yu-
+jia He, Yunfan Xiong, Yuxiang Luo, Yuxiang You,
+Yuxuan Liu, Yuyang Zhou, Y . X. Zhu, Yanhong Xu,
+Yanping Huang, Yaohui Li, Yi Zheng, Yuchen Zhu,
+Yunxian Ma, Ying Tang, Yukun Zha, Yuting Yan,
+Z. Z. Ren, Zehui Ren, Zhangli Sha, Zhe Fu, Zhean
+Xu, Zhenda Xie, Zhengyan Zhang, Zhewen Hao,
+Zhicheng Ma, Zhigang Yan, Zhiyu Wu, Zihui Gu, Zi-
+jia Zhu, Zijun Liu, Zilin Li, Ziwei Xie, Ziyang Song,
+Zizheng Pan, Zhen Huang, Zhipeng Xu, Zhongyu
+Zhang, and Zhen Zhang. 2025. Deepseek-r1: Incen-
+11
+
+
+--- PAGE 12 ---
+tivizing reasoning capability in llms via reinforce-
+ment learning.Preprint, arXiv:2501.12948.
+Xiang Deng, Yu Gu, Boyuan Zheng, Shijie Chen, Sam
+Stevens, Boshi Wang, Huan Sun, and Yu Su. 2023.
+Mind2web: Towards a generalist agent for the web.
+Advances in Neural Information Processing Systems,
+36:28091–28114.
+Mingxuan Du, Benfeng Xu, Chiwei Zhu, Xiaorui Wang,
+and Zhendong Mao. 2025. Deepresearch bench: A
+comprehensive benchmark for deep research agents.
+Preprint, arXiv:2506.11763.
+Haoyi Duan, Hong-Xing Yu, Sirui Chen, Li Fei-Fei,
+and Jiajun Wu. 2025. Worldscore: A unified evalua-
+tion benchmark for world generation.arXiv preprint
+arXiv:2504.00983.
+Shiqing Fan, Xichen Ding, Liang Zhang, and Linjian
+Mo. 2025. Mcptoolbench++: A large scale ai agent
+model context protocol mcp tool use benchmark.
+arXiv preprint arXiv:2508.07575.
+Runnan Fang, Shihao Cai, Baixuan Li, Jialong Wu,
+Guangyu Li, Wenbiao Yin, Xinyu Wang, Xiaobin
+Wang, Liangcai Su, Zhen Zhang, Shibin Wu, Zheng-
+wei Tao, Yong Jiang, Pengjun Xie, Fei Huang,
+and Jingren Zhou. 2025. Towards general agen-
+tic intelligence via environment scaling.Preprint,
+arXiv:2509.13311.
+Sebastian Farquhar, Vikrant Varma, David Lindner,
+David Elson, Caleb Biddulph, Ian Goodfellow, and
+Rohin Shah. 2025. Mona: Myopic optimization with
+non-myopic approval can mitigate multi-step reward
+hacking.Preprint, arXiv:2501.13011.
+Jiazhan Feng, Shijue Huang, Xingwei Qu, Ge Zhang,
+Yujia Qin, Baoquan Zhong, Chengquan Jiang, Jinxin
+Chi, and Wanjun Zhong. 2025. Retool: Reinforce-
+ment learning for strategic tool use in llms.Preprint,
+arXiv:2504.11536.
+Fosowl. 2024. AgenticSeek: A fully local and open-
+source AI agent for autonomous task execution.
+GitHub repository. Accessed: 2024-09-02.
+Jiayi Fu, Xuandong Zhao, Chengyuan Yao, Heng Wang,
+Qi Han, and Yanghua Xiao. 2025. Reward shaping
+to mitigate reward hacking in rlhf.arXiv preprint
+arXiv:2502.18770.
+Dawei Gao, Zitao Li, Xuchen Pan, Weirui Kuang, Zhi-
+jian Ma, Bingchen Qian, Fei Wei, Wenhao Zhang,
+Yuexiang Xie, Daoyuan Chen, Liuyi Yao, Hongyi
+Peng, Zeyu Zhang, Lin Zhu, Chen Cheng, Hongzhu
+Shi, Yaliang Li, Bolin Ding, and Jingren Zhou. 2024a.
+Agentscope: A flexible yet robust multi-agent plat-
+form.Preprint, arXiv:2402.14034.
+Huan-ang Gao, Jiayi Geng, Wenyue Hua, Mengkang
+Hu, Xinzhe Juan, Hongzhang Liu, Shilong Liu, Jia-
+hao Qiu, Xuan Qi, Yiran Wu, et al. 2025. A survey
+of self-evolving agents: On path to artificial super
+intelligence.arXiv preprint arXiv:2507.21046.
+Jiaxuan Gao, Shusheng Xu, Wenjie Ye, Weilin Liu,
+Chuyi He, Wei Fu, Zhiyu Mei, Guangju Wang, and
+Yi Wu. 2024b. On designing effective rl reward
+at training time for llm reasoning.arXiv preprint
+arXiv:2410.15115.
+Zhiqi Ge, Hongzhe Huang, Mingze Zhou, Juncheng Li,
+Guoming Wang, Siliang Tang, and Yueting Zhuang.
+2024. Worldgpt: Empowering llm as multimodal
+world model.Preprint, arXiv:2404.18202.
+Google DeepMind. 2024. Gemini Deep Research.
+https://blog.google/products/gemini/
+google-gemini-deep-research/.
+Anisha Gunjal, Anthony Wang, Elaine Lau, Vaskar
+Nath, Bing Liu, and Sean Hendryx. 2025. Rubrics as
+rewards: Reinforcement learning beyond verifiable
+domains.Preprint, arXiv:2507.17746.
+Shibo Hao, Yi Gu, Haodi Ma, Joshua Jiahua Hong,
+Zhen Wang, Daisy Zhe Wang, and Zhiting Hu. 2023.
+Reasoning with language model is planning with
+world model.Preprint, arXiv:2305.14992.
+Zhitao He, Zijun Liu, Peng Li, Yi R. Fung, Ming Yan,
+Ji Zhang, Fei Huang, and Yang Liu. 2025. Ad-
+vancing language multi-agent learning with credit
+re-assignment for interactive environment generaliza-
+tion. InSecond Conference on Language Modeling.
+Haitao Hong, Yuchen Yan, Xingyu Wu, Guiyang Hou,
+Wenqi Zhang, Weiming Lu, Yongliang Shen, and
+Jun Xiao. 2025. Cooper: Co-optimizing policy and
+reward models in reinforcement learning for large
+language models.arXiv preprint arXiv:2508.05613.
+John Howell and Stephanie Ifayemi. 2024. Policy align-
+ment on ai transparency.Partnership on AI, 9.
+Jian Hu, Xibin Wu, Wei Shen, Jason Klein Liu, Zilin
+Zhu, Weixun Wang, Songlin Jiang, Haoran Wang,
+Hao Chen, Bin Chen, Weikai Fang, Xianyu, Yu Cao,
+Haotian Xu, and Yiming Liu. 2025a. Openrlhf:
+An easy-to-use, scalable and high-performance rlhf
+framework.Preprint, arXiv:2405.11143.
+Mengkang Hu, Tianxing Chen, Yude Zou, Yuheng Lei,
+Qiguang Chen, Ming Li, Yao Mu, Hongyuan Zhang,
+Wenqi Shao, and Ping Luo. 2025b. Text2world:
+Benchmarking large language models for sym-
+bolic world model generation.arXiv preprint
+arXiv:2502.13092.
+Mengkang Hu, Pu Zhao, Can Xu, Qingfeng Sun, Jian-
+Guang Lou, Qingwei Lin, Ping Luo, and Saravan
+Rajmohan. 2025c. Agentgen: Enhancing planning
+abilities for large language model based agent via
+environment and task generation. InProceedings of
+the 31st ACM SIGKDD Conference on Knowledge
+Discovery and Data Mining V . 1, pages 496–507.
+Chengsong Huang, Wenhao Yu, Xiaoyang Wang, Hong-
+ming Zhang, Zongxia Li, Ruosen Li, Jiaxin Huang,
+Haitao Mi, and Dong Yu. 2025a. R-zero: Self-
+evolving reasoning llm from zero data.arXiv
+preprint arXiv:2508.05004.
+12
+
+
+--- PAGE 13 ---
+Kung-Hsiang Huang, Haoyi Qiu, Yutong Dai, Caiming
+Xiong, and Chien-Sheng Wu. 2025b. Gui-kv: Effi-
+cient gui agents via kv cache with spatio-temporal
+awareness.Preprint, arXiv:2510.00536.
+Shijue Huang, Hongru Wang, Wanjun Zhong, Zhaochen
+Su, Jiazhan Feng, Bowen Cao, and Yi R Fung. 2025c.
+Adactrl: Towards adaptive and controllable reason-
+ing via difficulty-aware budgeting.arXiv preprint
+arXiv:2505.18822.
+Yuchen Huang, Zhiyuan Fan, Zhitao He, Sandeep
+Polisetty, Wenyan Li, and Yi R Fung. 2025d. Cul-
+tureclip: Empowering clip with cultural awareness
+through synthetic images and contextualized captions.
+InSecond Conference on Language Modeling.
+Zenan Huang, Yihong Zhuang, Guoshan Lu, Zeyu Qin,
+Haokai Xu, Tianyu Zhao, Ru Peng, Jiaqi Hu, Zhan-
+ming Shen, Xiaomeng Hu, et al. 2025e. Reinforce-
+ment learning with rubric anchors.arXiv preprint
+arXiv:2508.12790.
+Borja Ibarz, Jan Leike, Tobias Pohlen, Geoffrey Irving,
+Shane Legg, and Dario Amodei. 2018. Reward learn-
+ing from human preferences and demonstrations in
+atari.Preprint, arXiv:1811.06521.
+Naman Jain, Jaskirat Singh, Manish Shetty, Liang
+Zheng, Koushik Sen, and Ion Stoica. 2025. R2e-
+gym: Procedural environments and hybrid verifiers
+for scaling open-weights swe agents.Preprint,
+arXiv:2504.07164.
+Hongrui Jia, Jitong Liao, Xi Zhang, Haiyang Xu, Tian-
+bao Xie, Chaoya Jiang, Ming Yan, Si Liu, Wei
+Ye, and Fei Huang. 2025a. Osworld-mcp: Bench-
+marking mcp tool invocation in computer-use agents.
+Preprint, arXiv:2510.24563.
+Ruipeng Jia, Yunyi Yang, Yongbo Gai, Kai Luo, Shi-
+hao Huang, Jianhe Lin, Xiaoxi Jiang, and Guanjun
+Jiang. 2025b. Writing-zero: Bridge the gap between
+non-verifiable tasks and verifiable rewards.Preprint,
+arXiv:2506.00103.
+Dongfu Jiang, Yi Lu, Zhuofeng Li, Zhiheng Lyu, Ping
+Nie, Haozhe Wang, Alex Su, Hui Chen, Kai Zou,
+Chao Du, et al. 2025. Verltool: Towards holistic
+agentic reinforcement learning with tool use.arXiv
+preprint arXiv:2509.01055.
+Carlos E Jimenez, John Yang, Alexander Wettig,
+Shunyu Yao, Kexin Pei, Ofir Press, and Karthik
+Narasimhan. 2023. Swe-bench: Can language mod-
+els resolve real-world github issues?arXiv preprint
+arXiv:2310.06770.
+Raghav Kapoor, Yash Parag Butala, Melisa Russak,
+Jing Yu Koh, Kiran Kamble, Waseem Alshikh, and
+Ruslan Salakhutdinov. 2024. Omniact: A dataset
+and benchmark for enabling multimodal generalist
+autonomous agents for desktop and web.Preprint,
+arXiv:2402.17553.
+Muhammad Khalifa, Rishabh Agarwal, Lajanugen Lo-
+geswaran, Jaekyeom Kim, Hao Peng, Moontae Lee,
+Honglak Lee, and Lu Wang. 2025. Process reward
+models that think.Preprint, arXiv:2504.16828.
+Jing Yu Koh, Robert Lo, Lawrence Jang, Vikram
+Duvvur, Ming Lim, Po-Yu Huang, Graham Neubig,
+Shuyan Zhou, Russ Salakhutdinov, and Daniel Fried.
+2024a. VisualWebArena: Evaluating multimodal
+agents on realistic visual web tasks. InProceedings
+of the 62nd Annual Meeting of the Association for
+Computational Linguistics (Volume 1: Long Papers),
+pages 881–905, Bangkok, Thailand. Association for
+Computational Linguistics.
+Jing Yu Koh, Robert Lo, Lawrence Jang, Vikram
+Duvvur, Ming Chong Lim, Po-Yu Huang, Graham
+Neubig, Shuyan Zhou, Ruslan Salakhutdinov, and
+Daniel Fried. 2024b. Visualwebarena: Evaluat-
+ing multimodal agents on realistic visual web tasks.
+arXiv preprint arXiv:2401.13649.
+Hanyu Lai, Xiao Liu, Iat Long Iong, Shuntian Yao, Yux-
+uan Chen, Pengbo Shen, Hao Yu, Hanchen Zhang,
+Xiaohan Zhang, Yuxiao Dong, et al. 2024. Autowe-
+bglm: A large language model-based web navigating
+agent. InProceedings of the 30th ACM SIGKDD
+Conference on Knowledge Discovery and Data Min-
+ing, pages 5295–5306.
+Nathan Lambert, Jacob Morrison, Valentina Pyatkin,
+Shengyi Huang, Hamish Ivison, Faeze Brahman,
+Lester James V . Miranda, Alisa Liu, Nouha Dziri,
+Shane Lyu, Yuling Gu, Saumya Malik, Victoria
+Graf, Jena D. Hwang, Jiangjiang Yang, Ronan Le
+Bras, Oyvind Tafjord, Chris Wilhelm, Luca Soldaini,
+Noah A. Smith, Yizhong Wang, Pradeep Dasigi, and
+Hannaneh Hajishirzi. 2025. Tulu 3: Pushing fron-
+tiers in open language model post-training.Preprint,
+arXiv:2411.15124.
+Dawei Li, Zhen Tan, Peijia Qian, Yifan Li, Ku-
+mar Satvik Chaudhary, Lijie Hu, and Jiayi Shen.
+2024. Smoa: Improving multi-agent large language
+models with sparse mixture-of-agents.Preprint,
+arXiv:2411.03284.
+Derek Li, Jiaming Zhou, Amirreza Kazemi, Qianyi Sun,
+Abbas Ghaddar, Mohammad Ali Alomrani, Liheng
+Ma, Yu Luo, Dong Li, Feng Wen, et al. 2025a. Omni-
+think: Scaling cross-domain generalization in llms
+via multi-task rl with hybrid rewards.arXiv preprint
+arXiv:2507.14783.
+Guohao Li, Hasan Abed Al Kader Hammoud, Hani
+Itani, Dmitrii Khizbullin, and Bernard Ghanem. 2023.
+Camel: Communicative agents for "mind" explo-
+ration of large language model society.Preprint,
+arXiv:2303.17760.
+Kuan Li, Zhongwang Zhang, Huifeng Yin, Liwen
+Zhang, Litu Ou, Jialong Wu, Wenbiao Yin, Baix-
+uan Li, Zhengwei Tao, Xinyu Wang, Weizhou
+Shen, Junkai Zhang, Dingchu Zhang, Xixi Wu,
+Yong Jiang, Ming Yan, Pengjun Xie, Fei Huang,
+13
+
+
+--- PAGE 14 ---
+and Jingren Zhou. 2025b. Websailor: Navigating
+super-human reasoning for web agent.Preprint,
+arXiv:2507.02592.
+William Liang, Sam Wang, Hung-Ju Wang, Osbert
+Bastani, Dinesh Jayaraman, and Yecheng Jason Ma.
+2024. Environment curriculum generation via large
+language models. In8th Annual Conference on
+Robot Learning.
+Bill Yuchen Lin, Yuntian Deng, Khyathi Chandu, Faeze
+Brahman, Abhilasha Ravichander, Valentina Pyatkin,
+Nouha Dziri, Ronan Le Bras, and Yejin Choi. 2024a.
+Wildbench: Benchmarking llms with challenging
+tasks from real users in the wild.arXiv preprint
+arXiv:2406.04770.
+Muhan Lin, Shuyang Shi, Yue Guo, Behdad Chalaki,
+Vaishnav Tadiparthi, Ehsan Moradi Pari, Simon Step-
+puttis, Joseph Campbell, and Katia Sycara. 2024b.
+Navigating noisy feedback: Enhancing reinforcement
+learning with error-prone language models.arXiv
+preprint arXiv:2410.17389.
+Junteng Liu, Yunji Li, Chi Zhang, Jingyang Li, Aili
+Chen, Ke Ji, Weiyu Cheng, Zijia Wu, Chengyu Du,
+Qidi Xu, Jiayuan Song, Zhengmao Zhu, Wenhu Chen,
+Pengyu Zhao, and Junxian He. 2025a. Webexplorer:
+Explore and evolve for training long-horizon web
+agents.Preprint, arXiv:2509.06501.
+Tianqi Liu, Wei Xiong, Jie Ren, Lichang Chen, Junru
+Wu, Rishabh Joshi, Yang Gao, Jiaming Shen, Zhen
+Qin, Tianhe Yu, et al. 2024a. Rrm: Robust re-
+ward model training mitigates reward hacking.arXiv
+preprint arXiv:2409.13156.
+Wei Liu, Siya Qi, Xinyu Wang, Chen Qian, Yali Du,
+and Yulan He. 2025b. Nover: Incentive training
+for language models via verifier-free reinforcement
+learning.arXiv preprint arXiv:2505.16022.
+Xiao Liu, Bo Qin, Dongzhu Liang, Guang Dong, Hanyu
+Lai, Hanchen Zhang, Hanlin Zhao, Iat Long Iong,
+Jiadai Sun, Jiaqi Wang, Junjie Gao, Junjun Shan,
+Kangning Liu, Shudan Zhang, Shuntian Yao, Siyi
+Cheng, Wentao Yao, Wenyi Zhao, Xinghan Liu,
+Xinyi Liu, Xinying Chen, Xinyue Yang, Yang Yang,
+Yifan Xu, Yu Yang, Yujia Wang, Yulin Xu, Zehan
+Qi, Yuxiao Dong, and Jie Tang. 2024b. Autoglm:
+Autonomous foundation agents for guis.Preprint,
+arXiv:2411.00820.
+Zichen Liu, Anya Sims, Keyu Duan, Changyu Chen,
+Simon Yu, Xiangxin Zhou, Haotian Xu, Shaopan
+Xiong, Bo Liu, Chenmien Tan, Chuen Yang Beh,
+Weixun Wang, Hao Zhu, Weiyan Shi, Diyi Yang,
+Michael Shieh, Yee Whye Teh, Wee Sun Lee, and
+Min Lin. 2025c. Gem: A gym for agentic llms.
+Preprint, arXiv:2510.01051.
+Jiarui Lu, Thomas Holleis, Yizhe Zhang, Bernhard Au-
+mayer, Feng Nan, Felix Bai, Shuang Ma, Shen Ma,
+Mengyu Li, Guoli Yin, Zirui Wang, and Ruoming
+Pang. 2025a. Toolsandbox: A stateful, conversa-
+tional, interactive evaluation benchmark for llm tool
+use capabilities.Preprint, arXiv:2408.04682.
+Quanfeng Lu, Wenqi Shao, Zitao Liu, Lingxiao Du, Fan-
+qing Meng, Boxuan Li, Botong Chen, Siyuan Huang,
+Kaipeng Zhang, and Ping Luo. 2025b. Guiodyssey:
+A comprehensive dataset for cross-app gui navigation
+on mobile devices.Preprint, arXiv:2406.08451.
+Songshuo Lu, Hua Wang, Zhi Chen, and Yaohua Tang.
+2025c. Urpo: A unified reward & policy optimization
+framework for large language models.arXiv preprint
+arXiv:2507.17515.
+Junyu Luo, Weizhi Zhang, Ye Yuan, Yusheng Zhao, Jun-
+wei Yang, Yiyang Gu, Bohan Wu, Binqi Chen, Ziyue
+Qiao, Qingqing Long, Rongcheng Tu, Xiao Luo, Wei
+Ju, Zhiping Xiao, Yifan Wang, Meng Xiao, Chenwu
+Liu, Jingyang Yuan, Shichang Zhang, Yiqiao Jin,
+Fan Zhang, Xian Wu, Hanqing Zhao, Dacheng Tao,
+Philip S. Yu, and Ming Zhang. 2025a. Large lan-
+guage model agent: A survey on methodology, appli-
+cations and challenges.Preprint, arXiv:2503.21460.
+Ziyang Luo, Zhiqi Shen, Wenzhuo Yang, Zirui Zhao,
+Prathyusha Jwalapuram, Amrita Saha, Doyen Sa-
+hoo, Silvio Savarese, Caiming Xiong, and Junnan
+Li. 2025b. Mcp-universe: Benchmarking large lan-
+guage models with real-world model context protocol
+servers.arXiv preprint arXiv:2508.14704.
+Xueguang Ma, Qian Liu, Dongfu Jiang, Ge Zhang, Ze-
+jun Ma, and Wenhu Chen. 2025a. General-reasoner:
+Advancing llm reasoning across all domains.arXiv
+preprint arXiv:2505.14652.
+Yiran Ma, Zui Chen, Tianqiao Liu, Mi Tian, Zhuo Liu,
+Zitao Liu, and Weiqi Luo. 2025b. What are step-level
+reward models rewarding? counterintuitive findings
+from mcts-boosted mathematical reasoning.Preprint,
+arXiv:2412.15904.
+Meriem Mastouri, Emna Ksontini, and Wael Kessentini.
+2025. Making rest apis agent-ready: From openapi
+to mcp servers for tool-augmented llms.Preprint,
+arXiv:2507.16044.
+Dirk Merkel et al. 2014. Docker: lightweight linux con-
+tainers for consistent development and deployment.
+Linux j, 239(2):2.
+Grégoire Mialon, Clémentine Fourrier, Craig Swift,
+Thomas Wolf, Yann LeCun, and Thomas Scialom.
+2023. Gaia: a benchmark for general ai assistants.
+Preprint, arXiv:2311.12983.
+Yuchun Miao, Sen Zhang, Liang Ding, Rong Bao, Lefei
+Zhang, and Dacheng Tao. 2024. Inform: Mitigat-
+ing reward hacking in rlhf via information-theoretic
+reward modeling.Preprint, arXiv:2402.09345.
+OpenAI. 2023. Function calling. https://platform.
+openai.com/docs/guides/function-calling.
+OpenAI. 2025. Computer-using agent: Introduc-
+ing a universal interface for ai to interact with
+the digital world. https://openai.com/index/
+computer-using-agent/. Accessed: 2025-09-16.
+14
+
+
+--- PAGE 15 ---
+OpenAI. 2025a. Introducing ChatGPT agent: bridging
+research and action. https://openai.com/index/
+introducing-chatgpt-agent/.
+OpenAI. 2025b. Introducing Deep Re-
+search. https://openai.com/index/
+introducing-deep-research/.
+Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Car-
+roll L. Wainwright, Pamela Mishkin, Chong Zhang,
+Sandhini Agarwal, Katarina Slama, Alex Ray, John
+Schulman, Jacob Hilton, Fraser Kelton, Luke Miller,
+Maddie Simens, Amanda Askell, Peter Welinder,
+Paul Christiano, Jan Leike, and Ryan Lowe. 2022.
+Training language models to follow instructions with
+human feedback.Preprint, arXiv:2203.02155.
+Jiayi Pan, Xingyao Wang, Graham Neubig, Navdeep
+Jaitly, Heng Ji, Alane Suhr, and Yizhe Zhang. 2025a.
+Training software engineering agents and verifiers
+with swe-gym.Preprint, arXiv:2412.21139.
+Xuchen Pan, Yanxi Chen, Yushuo Chen, Yuchang Sun,
+Daoyuan Chen, Wenhao Zhang, Yuexiang Xie, Yilun
+Huang, Yilei Zhang, Dawei Gao, Weijie Shi, Yaliang
+Li, Bolin Ding, and Jingren Zhou. 2025b. Trinity-
+rft: A general-purpose and unified framework for
+reinforcement fine-tuning of large language models.
+Preprint, arXiv:2505.17826.
+Xianghe Pang, Shuo Tang, Rui Ye, Yuwen Du, Yaxin
+Du, and Siheng Chen. 2025. Browsemaster: Towards
+scalable web browsing via tool-augmented program-
+matic agent pair.Preprint, arXiv:2508.09129.
+Young-Jin Park, Kristjan Greenewald, Kaveh Alim, Hao
+Wang, and Navid Azizan. 2025. Know what you
+don’t know: Uncertainty calibration of process re-
+ward models.Preprint, arXiv:2506.09338.
+Jack Parker-Holder and Shlomi Fruchter. 2025. Genie
+3: A new frontier for world models.
+Shishir G. Patil, Huanzhi Mao, Charlie Cheng-Jie Ji,
+Fanjia Yan, Vishnu Suresh, Ion Stoica, and Joseph
+E. Gonzalez. 2024. The berkeley function calling
+leaderboard (bfcl): From tool use to agentic evalua-
+tion of large language models. InAdvances in Neural
+Information Processing Systems.
+Hao Peng, Yunjia Qi, Xiaozhi Wang, Zijun Yao, Bin
+Xu, Lei Hou, and Juanzi Li. 2025. Agentic reward
+modeling: Integrating human preferences with verifi-
+able correctness signals for reliable reward systems.
+Preprint, arXiv:2502.19328.
+Long Phan, Alice Gatti, Ziwen Han, Nathaniel Li,
+Josephina Hu, Hugh Zhang, Chen Bo Calvin Zhang,
+Mohamed Shaaban, John Ling, Sean Shi, et al.
+2025. Humanity’s last exam.arXiv preprint
+arXiv:2501.14249.
+Akshara Prabhakar, Zuxin Liu, Ming Zhu, Jianguo
+Zhang, Tulika Awalgaonkar, Shiyu Wang, Zhiwei
+Liu, Haolin Chen, Thai Hoang, Juan Carlos Niebles,
+Shelby Heinecke, Weiran Yao, Huan Wang, Sil-
+vio Savarese, and Caiming Xiong. 2025. Apigen-
+mt: Agentic pipeline for multi-turn data genera-
+tion via simulated agent-human interplay.Preprint,
+arXiv:2504.03601.
+Zehan Qi, Xiao Liu, Iat Long Iong, Hanyu Lai, Xueqiao
+Sun, Jiadai Sun, Xinyue Yang, Yu Yang, Shuntian
+Yao, Wei Xu, et al. 2025. Webrl: Training llm web
+agents via self-evolving online curriculum reinforce-
+ment learning. InThe Thirteenth International Con-
+ference on Learning Representations.
+Chen Qian, Zihao Xie, Yifei Wang, Wei Liu, Yu-
+fan Dang, Zhuoyun Du, Weize Chen, Cheng Yang,
+Zhiyuan Liu, and Maosong Sun. 2024. Scaling
+large-language-model-based multi-agent collabora-
+tion.CoRR.
+Cheng Qian, Emre Can Acikgoz, Qi He, Hongru Wang,
+Xiusi Chen, Dilek Hakkani-Tür, Gokhan Tur, and
+Heng Ji. 2025. Toolrl: Reward is all tool learning
+needs.arXiv preprint arXiv:2504.13958.
+Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan
+Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang,
+Bill Qian, et al. 2023. Toolllm: Facilitating large
+language models to master 16000+ real-world apis.
+arXiv preprint arXiv:2307.16789.
+Yujia Qin, Yining Ye, Junjie Fang, Haoming Wang,
+Shihao Liang, Shizuo Tian, Junda Zhang, Jiahao Li,
+Yunxin Li, Shijue Huang, Wanjun Zhong, Kuanye
+Li, Jiale Yang, Yu Miao, Woyu Lin, Longxiang Liu,
+Xu Jiang, Qianli Ma, Jingyu Li, Xiaojun Xiao, Kai
+Cai, Chuang Li, Yaowei Zheng, Chaolin Jin, Chen Li,
+Xiao Zhou, Minchao Wang, Haoli Chen, Zhaojian Li,
+Haihua Yang, Haifeng Liu, Feng Lin, Tao Peng, Xin
+Liu, and Guang Shi. 2025. Ui-tars: Pioneering au-
+tomated gui interaction with native agents.Preprint,
+arXiv:2501.12326.
+Qwen Team. 2024. Qwen3-coder technical
+blog. https://qwenlm.github.io/blog/
+qwen3-coder/. Accessed: 2024-07-23.
+Qwen Team. 2025. Qwen3 technical report.Preprint,
+arXiv:2505.09388.
+Christopher Rawles, Sarah Clinckemaillie, Yifan Chang,
+Jonathan Waltz, Gabrielle Lau, Marybeth Fair, Alice
+Li, William Bishop, Wei Li, Folawiyo Campbell-
+Ajala, Daniel Toyama, Robert Berry, Divya Tya-
+magundlu, Timothy Lillicrap, and Oriana Riva.
+2025. Androidworld: A dynamic benchmarking
+environment for autonomous agents.Preprint,
+arXiv:2405.14573.
+Christopher Rawles, Alice Li, Daniel Rodriguez, Oriana
+Riva, and Timothy Lillicrap. 2023. Android in the
+wild: A large-scale dataset for android device control.
+Preprint, arXiv:2307.10088.
+Nan Shao, Zefan Cai, Hanwei Xu, Chonghua Liao,
+Yanan Zheng, and Zhilin Yang. 2023. Compositional
+task representations for large language models. In
+ICLR.
+15
+
+
+--- PAGE 16 ---
+Rulin Shao, Akari Asai, Shannon Zejiang Shen, Hamish
+Ivison, Varsha Kishore, Jingming Zhuo, Xinran Zhao,
+Molly Park, Samuel G. Finlayson, David Sontag,
+Tyler Murray, Sewon Min, Pradeep Dasigi, Luca Sol-
+daini, Faeze Brahman, Wen tau Yih, Tongshuang
+Wu, Luke Zettlemoyer, Yoon Kim, Hannaneh Ha-
+jishirzi, and Pang Wei Koh. 2025. Dr tulu: Rein-
+forcement learning with evolving rubrics for deep
+research.Preprint, arXiv:2511.19399.
+Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu,
+Junxiao Song, Xiao Bi, Haowei Zhang, Mingchuan
+Zhang, Y . K. Li, Y . Wu, and Daya Guo. 2024.
+Deepseekmath: Pushing the limits of mathemati-
+cal reasoning in open language models.Preprint,
+arXiv:2402.03300.
+Guangming Sheng, Chi Zhang, Zilingfeng Ye, Xibin
+Wu, Wang Zhang, Ru Zhang, Yanghua Peng, Haibin
+Lin, and Chuan Wu. 2025. Hybridflow: A flexible
+and efficient rlhf framework. InProceedings of the
+Twentieth European Conference on Computer Sys-
+tems, EuroSys ’25, page 1279–1297. ACM.
+Dingfeng Shi, Jingyi Cao, Qianben Chen, Weichen
+Sun, Weizhen Li, Hongxuan Lu, Fangchen Dong,
+Tianrui Qin, King Zhu, Minghao Liu, et al. 2025.
+Taskcraft: Automated generation of agentic tasks.
+arXiv preprint arXiv:2506.10055.
+Mohit Shridhar, Xingdi Yuan, Marc-Alexandre Côté,
+Yonatan Bisk, Adam Trischler, and Matthew
+Hausknecht. 2020. Alfworld: Aligning text and em-
+bodied environments for interactive learning.arXiv
+preprint arXiv:2010.03768.
+Significant-Gravitas. 2023. Auto-GPT: An Autonomous
+GPT-4 Experiment. GitHub repository. Accessed:
+2023-09-02.
+Huatong Song, Jinhao Jiang, Yingqian Min, Jie Chen,
+Zhipeng Chen, Wayne Xin Zhao, Lei Fang, and Ji-
+Rong Wen. 2025. R1-searcher: Incentivizing the
+search capability in llms via reinforcement learning.
+arXiv preprint arXiv:2503.05592.
+Yifan Song, Weimin Xiong, Xiutian Zhao, Dawei Zhu,
+Wenhao Wu, Ke Wang, Cheng Li, Wei Peng, and
+Sujian Li. 2024. Agentbank: Towards generalized
+llm agents via fine-tuning on 50000+ interaction tra-
+jectories. InEMNLP (Findings).
+Yifan Song, Weimin Xiong, Dawei Zhu, Wenhao Wu,
+Han Qian, Mingbo Song, Hailiang Huang, Cheng Li,
+Ke Wang, Rong Yao, Ye Tian, and Sujian Li. 2023.
+Restgpt: Connecting large language models with real-
+world restful apis.Preprint, arXiv:2306.06624.
+Nisan Stiennon, Long Ouyang, Jeff Wu, Daniel M.
+Ziegler, Ryan Lowe, Chelsea V oss, Alec Radford,
+Dario Amodei, and Paul Christiano. 2022. Learn-
+ing to summarize from human feedback.Preprint,
+arXiv:2009.01325.
+Yi Su, Dian Yu, Linfeng Song, Juntao Li, Haitao Mi,
+Zhaopeng Tu, Min Zhang, and Dong Yu. 2025a.
+Crossing the reward bridge: Expanding rl with ver-
+ifiable rewards across diverse domains.Preprint,
+arXiv:2503.23829.
+Zhaochen Su, Peng Xia, Hangyu Guo, Zhenhua Liu,
+Yan Ma, Xiaoye Qu, Jiaqi Liu, Yanshu Li, Kaide
+Zeng, Zhengyuan Yang, et al. 2025b. Thinking
+with images for multimodal reasoning: Founda-
+tions, methods, and future frontiers.arXiv preprint
+arXiv:2506.23918.
+Michael Sullivan, Mareike Hartmann, and Alexander
+Koller. 2025. Procedural environment generation for
+tool-use agents.arXiv preprint arXiv:2506.11045.
+Hao Sun, Zile Qiao, Jiayan Guo, Xuanbo Fan, Yingyan
+Hou, Yong Jiang, Pengjun Xie, Yan Zhang, Fei
+Huang, and Jingren Zhou. 2025. Zerosearch: Incen-
+tivize the search capability of llms without searching.
+Preprint, arXiv:2505.04588.
+Liangtai Sun, Xingyu Chen, Lu Chen, Tianle Dai,
+Zichen Zhu, and Kai Yu. 2022. Meta-gui: Towards
+multi-modal conversational agents on mobile gui.
+Preprint, arXiv:2205.11029.
+Hao Tang, Darren Key, and Kevin Ellis. 2024. World-
+coder, a model-based llm agent: Building world mod-
+els by writing code and interacting with the environ-
+ment.Advances in Neural Information Processing
+Systems, 37:70148–70212.
+Xiangru Tang, Qiao Jin, Kunlun Zhu, Tongxin Yuan,
+Yichi Zhang, Wangchunshu Zhou, Meng Qu, Yilun
+Zhao, Jian Tang, Zhuosheng Zhang, Arman Cohan,
+Zhiyong Lu, and Mark Gerstein. 2025. Risks of ai
+scientists: Prioritizing safeguarding over autonomy.
+Preprint, arXiv:2402.04247.
+Zhengwei Tao, Ting-En Lin, Xiancai Chen, Hangyu
+Li, Yuchuan Wu, Yongbin Li, Zhi Jin, Fei Huang,
+Dacheng Tao, and Jingren Zhou. 2024. A survey on
+self-evolution of large language models.Preprint,
+arXiv:2404.14387.
+Zhengwei Tao, Haiyang Shen, Baixuan Li, Wenbiao Yin,
+Jialong Wu, Kuan Li, Zhongwang Zhang, Huifeng
+Yin, Rui Ye, Liwen Zhang, Xinyu Wang, Pengjun
+Xie, Jingren Zhou, and Yong Jiang. 2025a. We-
+bleaper: Empowering efficiency and efficacy in we-
+bagent via enabling info-rich seeking.Preprint,
+arXiv:2510.24697.
+Zhengwei Tao, Jialong Wu, Wenbiao Yin, Junkai Zhang,
+Baixuan Li, Haiyang Shen, Kuan Li, Liwen Zhang,
+Xinyu Wang, Yong Jiang, Pengjun Xie, Fei Huang,
+and Jingren Zhou. 2025b. Webshaper: Agentically
+data synthesizing via information-seeking formaliza-
+tion.Preprint, arXiv:2507.15061.
+Gemini Team, Petko Georgiev, Ving Ian Lei, Ryan
+Burnell, Libin Bai, Anmol Gulati, Garrett Tanzer,
+Damien Vincent, Zhufeng Pan, Shibo Wang, et al.
+2024. Gemini 1.5: Unlocking multimodal under-
+standing across millions of tokens of context.arXiv
+preprint arXiv:2403.05530.
+16
+
+
+--- PAGE 17 ---
+MiroMind Team, Song Bai, Lidong Bing, Carson Chen,
+Guanzheng Chen, Yuntao Chen, Zhe Chen, Ziyi
+Chen, Jifeng Dai, Xuan Dong, Wenhan Dou, Yue
+Deng, Yunjie Fu, Junqi Ge, Chenxia Han, Tammy
+Huang, Zhenhang Huang, Jerry Jiao, Shilei Jiang,
+Tianyu Jiao, Xiaoqi Jian, Lei Lei, Ruilin Li, Ryan
+Luo, Tiantong Li, Xiang Lin, Ziyuan Liu, Zhiqi Li,
+Jie Ni, Qiang Ren, Pax Sun, Shiqian Su, Chenxin
+Tao, Bin Wang, Hellen Wang, Haonan Wang, James
+Wang, Jin Wang, Jojo Wang, Letian Wang, Shizun
+Wang, Weizhi Wang, Zixuan Wang, Jinfan Xu, Sen
+Xing, Chenyu Yang, Hai Ye, Jiaheng Yu, Yue Yu,
+Muyan Zhong, Tianchen Zhao, Xizhou Zhu, Yanpeng
+Zhou, Yifan Zhang, and Zhi Zhu. 2025. Mirothinker:
+Pushing the performance boundaries of open-source
+research agents via model, context, and interactive
+scaling.Preprint, arXiv:2511.11793.
+Tongyi DeepResearch Team. 2025. Tongyi-
+deepresearch. https://github.com/
+Alibaba-NLP/DeepResearch.
+Khanh-Tung Tran, Dung Dao, Minh-Duong Nguyen,
+Quoc-Viet Pham, Barry O’Sullivan, and Hoang D
+Nguyen. 2025. Multi-agent collaboration mech-
+anisms: A survey of llms.arXiv preprint
+arXiv:2501.06322.
+Harsh Trivedi, Tushar Khot, Mareike Hartmann, Ruskin
+Manku, Vinty Dong, Edward Li, Shashank Gupta,
+Ashish Sabharwal, and Niranjan Balasubramanian.
+2024. Appworld: A controllable world of apps and
+people for benchmarking interactive coding agents.
+Preprint, arXiv:2407.18901.
+Vijay Viswanathan, Yanchao Sun, Shuang Ma, Xi-
+ang Kong, Meng Cao, Graham Neubig, and Tong-
+shuang Wu. 2025. Checklists are better than re-
+ward models for aligning language models.Preprint,
+arXiv:2507.18624.
+Haoming Wang, Haoyang Zou, Huatong Song, Jiazhan
+Feng, Junjie Fang, Junting Lu, Longxiang Liu, Qinyu
+Luo, Shihao Liang, Shijue Huang, Wanjun Zhong,
+Yining Ye, Yujia Qin, Yuwen Xiong, Yuxin Song,
+Zhiyong Wu, Aoyan Li, Bo Li, Chen Dun, Chong
+Liu, Daoguang Zan, Fuxing Leng, Hanbin Wang,
+Hao Yu, Haobin Chen, Hongyi Guo, Jing Su, Jingjia
+Huang, Kai Shen, Kaiyu Shi, Lin Yan, Peiyao Zhao,
+Pengfei Liu, Qinghao Ye, Renjie Zheng, Shulin Xin,
+Wayne Xin Zhao, Wen Heng, Wenhao Huang, Wen-
+qian Wang, Xiaobo Qin, Yi Lin, Youbin Wu, Ze-
+hui Chen, Zihao Wang, Baoquan Zhong, Xinchun
+Zhang, Xujing Li, Yuanfan Li, Zhongkai Zhao,
+Chengquan Jiang, Faming Wu, Haotian Zhou, Jinlin
+Pang, Li Han, Qi Liu, Qianli Ma, Siyao Liu, Songhua
+Cai, Wenqi Fu, Xin Liu, Yaohui Wang, Zhi Zhang,
+Bo Zhou, Guoliang Li, Jiajun Shi, Jiale Yang, Jie
+Tang, Li Li, Qihua Han, Taoran Lu, Woyu Lin, Xi-
+aokang Tong, Xinyao Li, Yichi Zhang, Yu Miao,
+Zhengxuan Jiang, Zili Li, Ziyuan Zhao, Chenxin
+Li, Dehua Ma, Feng Lin, Ge Zhang, Haihua Yang,
+Hangyu Guo, Hongda Zhu, Jiaheng Liu, Junda Du,
+Kai Cai, Kuanye Li, Lichen Yuan, Meilan Han, Min-
+chao Wang, Shuyue Guo, Tianhao Cheng, Xiaobo
+Ma, Xiaojun Xiao, Xiaolong Huang, Xinjie Chen,
+Yidi Du, Yilin Chen, Yiwen Wang, Zhaojian Li,
+Zhenzhu Yang, Zhiyuan Zeng, Chaolin Jin, Chen
+Li, Hao Chen, Haoli Chen, Jian Chen, Qinghao Zhao,
+and Guang Shi. 2025a. Ui-tars-2 technical report:
+Advancing gui agent with multi-turn reinforcement
+learning.Preprint, arXiv:2509.02544.
+Hongru Wang, Cheng Qian, Wanjun Zhong, Xiusi Chen,
+Jiahao Qiu, Shijue Huang, Bowen Jin, Mengdi Wang,
+Kam-Fai Wong, and Heng Ji. 2025b. Otc: Optimal
+tool calls via reinforcement learning.arXiv e-prints,
+pages arXiv–2504.
+Ruoyao Wang, Graham Todd, Eric Yuan, Ziang Xiao,
+Marc-Alexandre Côté, and Peter Jansen. 2023. Byte-
+sized32: A corpus and challenge task for generating
+task-specific world models expressed as text games.
+arXiv preprint arXiv:2305.14879.
+Shaobo Wang, Zhengbo Jiao, Zifan Zhang, Yilang Peng,
+Xu Ze, Boyu Yang, Wei Wang, Hu Wei, and Lin-
+feng Zhang. 2025c. Socratic-zero : Bootstrapping
+reasoning via data-free agent co-evolution.Preprint,
+arXiv:2509.24726.
+Xingyao Wang, Yangyi Chen, Lifan Yuan, Yizhe Zhang,
+Yunzhu Li, Hao Peng, and Heng Ji. 2024. Executable
+code actions elicit better llm agents. InForty-first
+International Conference on Machine Learning.
+Xinyuan Wang, Bowen Wang, Dunjie Lu, Junlin Yang,
+Tianbao Xie, Junli Wang, Jiaqi Deng, Xiaole Guo,
+Yiheng Xu, Chen Henry Wu, Zhennan Shen, Zhuokai
+Li, Ryan Li, Xiaochuan Li, Junda Chen, Boyuan
+Zheng, Peihang Li, Fangyu Lei, Ruisheng Cao,
+Yeqiao Fu, Dongchan Shin, Martin Shin, Jiarui Hu,
+Yuyan Wang, Jixuan Chen, Yuxiao Ye, Danyang
+Zhang, Dikang Du, Hao Hu, Huarong Chen, Zaida
+Zhou, Haotian Yao, Ziwei Chen, Qizheng Gu, Yipu
+Wang, Heng Wang, Diyi Yang, Victor Zhong, Flood
+Sung, Y . Charles, Zhilin Yang, and Tao Yu. 2025d.
+Opencua: Open foundations for computer-use agents.
+Preprint, arXiv:2508.09123.
+Zhenting Wang, Qi Chang, Hemani Patel, Shashank
+Biju, Cheng-En Wu, Quan Liu, Aolin Ding, Alireza
+Rezazadeh, Ankit Shah, Yujia Bao, et al. 2025e. Mcp-
+bench: Benchmarking tool-using llm agents with
+complex real-world tasks via mcp servers.arXiv
+preprint arXiv:2508.20453.
+Jason Wei. 2025. Asymmetry of ver-
+ification and verifier’s rule. Blog
+post. https://www.jasonwei.net/blog/
+asymmetry-of-verification-and-verifiers-law .
+Jason Wei, Zhiqing Sun, Spencer Papay, Scott McK-
+inney, Jeffrey Han, Isa Fulford, Hyung Won Chung,
+Alex Tachard Passos, William Fedus, and Amelia
+Glaese. 2025. Browsecomp: A simple yet challeng-
+ing benchmark for browsing agents.arXiv preprint
+arXiv:2504.12516.
+Luca Weihs, Matt Deitke, Aniruddha Kembhavi, and
+Roozbeh Mottaghi. 2021. Visual room rearrange-
+ment.Preprint, arXiv:2103.16544.
+17
+
+
+--- PAGE 18 ---
+Jialong Wu, Baixuan Li, Runnan Fang, Wenbiao Yin,
+Liwen Zhang, Zhengwei Tao, Dingchu Zhang, Zekun
+Xi, Gang Fu, Yong Jiang, Pengjun Xie, Fei Huang,
+and Jingren Zhou. 2025a. Webdancer: Towards au-
+tonomous information seeking agency.Preprint,
+arXiv:2505.22648.
+Jialong Wu, Wenbiao Yin, Yong Jiang, Zhenglin Wang,
+Zekun Xi, Runnan Fang, Linhai Zhang, Yulan He,
+Deyu Zhou, Pengjun Xie, and Fei Huang. 2025b.
+Webwalker: Benchmarking llms in web traversal.
+Preprint, arXiv:2501.07572.
+Zhiheng Xi, Wenxiang Chen, Xin Guo, Wei He, Yiwen
+Ding, Boyang Hong, Ming Zhang, Junzhe Wang, Sen-
+jie Jin, Enyu Zhou, et al. 2025. The rise and potential
+of large language model based agents: A survey.Sci-
+ence China Information Sciences, 68(2):121101.
+Zhiheng Xi, Yiwen Ding, Wenxiang Chen, Boyang
+Hong, Honglin Guo, Junzhe Wang, Dingwen Yang,
+Chenyang Liao, Xin Guo, Wei He, et al. 2024. Agent-
+gym: Evolving large language model-based agents
+across diverse environments.CoRR.
+Tianbao Xie, Jiaqi Deng, Xiaochuan Li, Junlin Yang,
+Haoyuan Wu, Jixuan Chen, Wenjing Hu, Xinyuan
+Wang, Yuhui Xu, Zekun Wang, Yiheng Xu, Junli
+Wang, Doyen Sahoo, Tao Yu, and Caiming Xiong.
+2025. Scaling computer-use grounding via user
+interface decomposition and synthesis.Preprint,
+arXiv:2505.13227.
+Tianbao Xie, Danyang Zhang, Jixuan Chen, Xiaochuan
+Li, Siheng Zhao, Ruisheng Cao, Toh Jing Hua, Zhou-
+jun Cheng, Dongchan Shin, Fangyu Lei, Yitao Liu,
+Yiheng Xu, Shuyan Zhou, Silvio Savarese, Caim-
+ing Xiong, Victor Zhong, and Tao Yu. 2024. Os-
+world: Benchmarking multimodal agents for open-
+ended tasks in real computer environments.Preprint,
+arXiv:2404.07972.
+Zihui Xue, Kumar Ashutosh, and Kristen Grauman.
+2024. Learning object state changes in videos:
+An open-world perspective. InProceedings of the
+IEEE/CVF Conference on Computer Vision and Pat-
+tern Recognition, pages 18493–18503.
+John Yang, Kilian Lieret, Carlos E. Jimenez, Alexan-
+der Wettig, Kabir Khandpur, Yanzhe Zhang, Binyuan
+Hui, Ofir Press, Ludwig Schmidt, and Diyi Yang.
+2025a. Swe-smith: Scaling data for software engi-
+neering agents.Preprint, arXiv:2504.21798.
+John Yang, Akshara Prabhakar, Karthik Narasimhan,
+and Shunyu Yao. 2023. Intercode: Standardizing
+and benchmarking interactive coding with execution
+feedback.Preprint, arXiv:2306.14898.
+Ziyi Yang, Zaibin Zhang, Zirui Zheng, Yuxian Jiang,
+Ziyue Gan, Zhiyu Wang, Zijian Ling, Jinsong Chen,
+Martz Ma, Bowen Dong, Prateek Gupta, Shuyue
+Hu, Zhenfei Yin, Guohao Li, Xu Jia, Lijun Wang,
+Bernard Ghanem, Huchuan Lu, Chaochao Lu, Wanli
+Ouyang, Yu Qiao, Philip Torr, and Jing Shao. 2025b.
+Oasis: Open agent social interaction simulations with
+one million agents.Preprint, arXiv:2411.11581.
+Shunyu Yao, Howard Chen, John Yang, and Karthik
+Narasimhan. 2023a. Webshop: Towards scalable
+real-world web interaction with grounded language
+agents.Preprint, arXiv:2207.01206.
+Shunyu Yao, Noah Shinn, Pedram Razavi, and Karthik
+Narasimhan. 2024. \τ-bench: A benchmark for tool-
+agent-user interaction in real-world domains.arXiv
+preprint arXiv:2406.12045.
+Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak
+Shafran, Karthik Narasimhan, and Yuan Cao. 2023b.
+React: Synergizing reasoning and acting in language
+models. InInternational Conference on Learning
+Representations (ICLR).
+Jiabo Ye, Xi Zhang, Haiyang Xu, Haowei Liu, Jun-
+yang Wang, Zhaoqing Zhu, Ziwei Zheng, Feiyu Gao,
+Junjie Cao, Zhengxi Lu, Jitong Liao, Qi Zheng, Fei
+Huang, Jingren Zhou, and Ming Yan. 2025a. Mobile-
+agent-v3: Fundamental agents for gui automation.
+Preprint, arXiv:2508.15144.
+Junjie Ye, Zhengyin Du, Xuesong Yao, Weijian Lin,
+Yufei Xu, Zehui Chen, Zaiyuan Wang, Sining Zhu,
+Zhiheng Xi, Siyu Yuan, Tao Gui, Qi Zhang, Xu-
+anjing Huang, and Jiecao Chen. 2025b. Toolhop:
+A query-driven benchmark for evaluating large lan-
+guage models in multi-hop tool use.Preprint,
+arXiv:2501.02506.
+Junjie Ye, Changhao Jiang, Zhengyin Du, Yufei Xu,
+Xuesong Yao, Zhiheng Xi, Xiaoran Fan, Qi Zhang,
+Tao Gui, Xuanjing Huang, and Jiecao Chen. 2025c.
+Feedback-driven tool-use improvements in large lan-
+guage models via automated build environments.
+Preprint, arXiv:2508.08791.
+Asaf Yehudai, Lilach Eden, Alan Li, Guy Uziel, Yilun
+Zhao, Roy Bar-Haim, Arman Cohan, and Michal
+Shmueli-Scheuer. 2025. Survey on evaluation of llm-
+based agents.arXiv preprint arXiv:2503.16416.
+Li S. Yifei, Allen Chang, Chaitanya Malaviya, and
+Mark Yatskar. 2025. Researchqa: Evaluating schol-
+arly question answering at scale across 75 fields
+with survey-mined questions and rubrics.Preprint,
+arXiv:2509.00496.
+Peijie Yu, Yifan Yang, Jinjian Li, Zelong Zhang, Haorui
+Wang, Xiao Feng, and Feng Zhang. 2025a. c3-bench:
+The things real disturbing llm based agent in multi-
+tasking.arXiv preprint arXiv:2505.18746.
+Tianyu Yu, Bo Ji, Shouli Wang, Shu Yao, Zefan Wang,
+Ganqu Cui, Lifan Yuan, Ning Ding, Yuan Yao,
+Zhiyuan Liu, et al. 2025b. Rlpr: Extrapolating rlvr
+to general domains without verifiers.arXiv preprint
+arXiv:2506.18254.
+Abhay Zala, Jaemin Cho, Han Lin, Jaehong Yoon, and
+Mohit Bansal. 2024. Envgen: Generating and adapt-
+ing environments via llms for training embodied
+agents.arXiv preprint arXiv:2403.12014.
+18
+
+
+--- PAGE 19 ---
+Zhiyuan Zeng, Hamish Ivison, Yiping Wang, Lifan
+Yuan, Shuyue Stella Li, Zhuorui Ye, Siting Li, Jacque-
+line He, Runlong Zhou, Tong Chen, Chenyang Zhao,
+Yulia Tsvetkov, Simon Shaolei Du, Natasha Jaques,
+Hao Peng, Pang Wei Koh, and Hannaneh Hajishirzi.
+2025. Rlve: Scaling up reinforcement learning for
+language models with adaptive verifiable environ-
+ments.Preprint, arXiv:2511.07317.
+Guibin Zhang, Hejia Geng, Xiaohang Yu, Zhenfei Yin,
+Zaibin Zhang, Zelin Tan, Heng Zhou, Zhongzhi Li,
+Xiangyuan Xue, Yijiang Li, Yifan Zhou, Yang Chen,
+Chen Zhang, Yutao Fan, Zihu Wang, Songtao Huang,
+Yue Liao, Hongru Wang, Mengyue Yang, Heng Ji,
+Michael Littman, Jun Wang, Shuicheng Yan, Philip
+Torr, and Lei Bai. 2025a. The landscape of agentic
+reinforcement learning for llms: A survey.Preprint,
+arXiv:2509.02547.
+Jiayi Zhang, Yiran Peng, Fanqi Kong, Yang Cheng, Yi-
+fan Wu, Zhaoyang Yu, Jinyu Xiang, Jianhao Ruan,
+Jinlin Wang, Maojia Song, HongZhang Liu, Xian-
+gru Tang, Bang Liu, Chenglin Wu, and Yuyu Luo.
+2025b. Autoenv: Automated environments for mea-
+suring cross-environment agent learning.Preprint,
+arXiv:2511.19304.
+Jun Zhang, Yuwei Yan, Junbo Yan, Zhiheng Zheng,
+Jinghua Piao, Depeng Jin, and Yong Li. 2025c. A
+parallelized framework for simulating large-scale llm
+agents with realistic environments and interactions.
+InProceedings of the 63rd Annual Meeting of the
+Association for Computational Linguistics (Volume
+6: Industry Track), pages 1339–1349.
+Junkai Zhang, Zihao Wang, Lin Gui, Swar-
+nashree Mysore Sathyendra, Jaehwan Jeong,
+Victor Veitch, Wei Wang, Yunzhong He, Bing Liu,
+and Lifeng Jin. 2025d. Chasing the tail: Effective
+rubric-based reward modeling for large language
+model post-training.Preprint, arXiv:2509.21500.
+Lunjun Zhang, Arian Hosseini, Hritik Bansal, Mehran
+Kazemi, Aviral Kumar, and Rishabh Agarwal. 2025e.
+Generative verifiers: Reward modeling as next-token
+prediction.Preprint, arXiv:2408.15240.
+Wentao Zhang, Liang Zeng, Yuzhen Xiao, Yongcong
+Li, Ce Cui, Yilei Zhao, Rui Hu, Yang Liu, Yahui
+Zhou, and Bo An. 2025f. Agentorchestra: A hier-
+archical multi-agent framework for general-purpose
+task solving.arXiv preprint arXiv:2506.12508.
+Yusen Zhang, Ruoxi Sun, Yanfei Chen, Tomas Pfister,
+Rui Zhang, and Sercan Arik. 2024. Chain of agents:
+Large language models collaborating on long-context
+tasks.Advances in Neural Information Processing
+Systems, 37:132208–132237.
+Andrew Zhao, Yiran Wu, Yang Yue, Tong Wu,
+Quentin Xu, Yang Yue, Matthieu Lin, Shenzhi Wang,
+Qingyun Wu, Zilong Zheng, and Gao Huang. 2025.
+Absolute zero: Reinforced self-play reasoning with
+zero data.Preprint, arXiv:2505.03335.
+Jingchen Zhao and Beatriz Gómez Fariñas. 2023. Artifi-
+cial intelligence and sustainable decisions.European
+Business Organization Law Review, 24(1):1–39.
+Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan
+Zhuang, Zhanghao Wu, Yonghao Zhuang, Zi Lin,
+Zhuohan Li, Dacheng Li, Eric P. Xing, Hao Zhang,
+Joseph E. Gonzalez, and Ion Stoica. 2023. Judg-
+ing llm-as-a-judge with mt-bench and chatbot arena.
+Preprint, arXiv:2306.05685.
+Shuyan Zhou, Frank F Xu, Hao Zhu, Xuhui Zhou,
+Robert Lo, Abishek Sridhar, Xianyi Cheng, Tianyue
+Ou, Yonatan Bisk, Daniel Fried, et al. 2023. We-
+barena: A realistic web environment for building au-
+tonomous agents.arXiv preprint arXiv:2307.13854.
+Yang Zhou, Sunzhu Li, Shunyu Liu, Wenkai Fang,
+Kongcheng Zhang, Jiale Zhao, Jingwen Yang, Yihe
+Zhou, Jianwei Lv, Tongya Zheng, Hengtong Lu, Wei
+Chen, Yan Xie, and Mingli Song. 2025. Breaking the
+exploration bottleneck: Rubric-scaffolded reinforce-
+ment learning for general llm reasoning.Preprint,
+arXiv:2508.16949.
+A Background
+A.1 Scaling Laws for LLM Agents
+Just as large language models exhibit predictable
+performance scaling with increases in the number
+of parameters, the volume of training data, and the
+compute budget, agent systems likewise display
+scaling regularities along three axes: (i) expanding
+the agent population and identifying properties that
+emerge as interactions increase; (ii) increasing envi-
+ronmental complexity and assessing how realistic,
+dynamic settings shape learning and adaptation;
+and (iii) extending the horizons of evolution and
+memory to study how agents generalize and im-
+prove through accumulated experience (CAMEL-
+AI, 2025). While most existing surveys on LLM
+agents adopt an agent-centric view (Luo et al.,
+2025a; Xi et al., 2025; Yehudai et al., 2025; Gao
+et al., 2025), covering topics from multi-agent inter-
+action (Qian et al., 2024; Tran et al., 2025) to self-
+evolution (Gao et al., 2025; Tao et al., 2024), en-
+vironment scaling remains underexplored and has
+not been systematically organized. In this work, we
+take an environment-centric perspective on scaling
+environments and examine how dynamic, richly in-
+teractive, high-fidelity worlds can accelerate agent
+development and evolution.
+A.2 Generator-Verifier Asymmetry
+A fundamental characteristic in many real-world
+tasks is the inherentGenerator-Verifier Asymme-
+try(Wei, 2025), namely the mismatch between the
+19
+
+
+--- PAGE 20 ---
+intelligence required for generator, which gener-
+ates (§2) or executes (§3) tasks, and that required
+for verifier, which provides feedback (§4). These
+two kinds of intelligence naturally form two axes
+critical to next-generation Agentic AI, as illustrated
+in Figure 5. From this perspective, scaling up en-
+vironments essentially corresponds to scaling in-
+telligence along the x-axis and the y-axis. Cur-
+rent progress in RL largely exploits the regime on
+the easy-to-verify side of this asymmetry. These
+Easy-to-Verify, Hard-to-Generate Domainsin-
+clude fields such as mathematics and program-
+ming (Wei et al., 2025; Jimenez et al., 2023; Phan
+et al., 2025). For these domains, generating and
+solving a continual stream of high-quality, non-
+trivial tasks is challenging. In contrast, verification
+is objective and computationally inexpensive (e.g.,
+via unit tests or exact match on mathematical re-
+sults). This enables weak-to-strong supervision,
+where a simple verifier can provide accurate feed-
+back to train a much stronger agent for solving
+hard tasks. On the contrary, theHard-to-Verify,
+Easy-to-Generate Domainsinclude areas such as
+creative writing, policy-making, or healthcare (Lin
+et al., 2024a; Arora et al., 2025). For these easy-
+to-propose, open-ended tasks, verification is sub-
+jective, requires substantial expert judgment, or
+unfolds over long horizons, making high-quality
+feedback scarce and expensive. This bottleneck,
+corresponding to the upper-left region of coordi-
+nate system, poses more difficulty in modeling the
+environment, and rendering environment scaling
+more challenging yet offering greater potential for
+advancing agent capabilities. Notably, the asymme-
+try also presents an opportunity: if the generator’s
+stronger intelligence can be systematically lever-
+Challenges: 
+Generator-Verifier Asymmetry
+Easy to 
+Verify
+Hard to
+Verify
+Easy to
+Generate
+Hard to
+Generate
+Coding Math
+Literatrure
+Healthcare
+Policy
+Figure 5: Generator-verifier asymmetry challenge.
+aged to strengthen the verifier, so that it can super-
+vise an even stronger generator, then such asym-
+metric property can be exploited to drive agents’
+self-evolution (Huang et al., 2025a; Hong et al.,
+2025; Lu et al., 2025c; Chen et al., 2025b; Wang
+et al., 2025c).
+A.3 Conceptual Framework
+Following the formalization by Gao et al. (2025),
+we model the environment E as a partially observ-
+able Markov decision process (POMDP). At the
+beginning of each episode, the environment gen-
+erates a task T= (E, I) , where I∈ I represents
+user intention drawn from intention space I. The
+agent π interacts with the environment over hori-
+zonT∈N, producing an interleaved observation–
+action trajectory τ= (o 0, a0, o1, a1, . . . , oT )∈
+(O × A) T+1 , where O and A denote the obser-
+vation and action spaces respectively. The envi-
+ronment then evaluates performance and provides
+feedback r∈R k, which may take the form of
+step-level signals r(t)
+step =R step(st, at, T)∈R for
+t∈ {0, . . . , T} , where st ∈ S denotes the state
+of the environment at step t, trajectory-level sig-
+nals rtraj =R traj(τ, T)∈R m, or a combination
+of both r=f(r (0:T)
+step , rtraj) where f:R T+1 ×
+Rm →R k. These signals need not be limited to
+sparse scalar rewards but can encode structured
+or adaptive assessments reflecting correctness, ef-
+ficiency, reasoning depth, or long-term outcomes.
+ThisGeneration-Execution-Feedback (GEF) loop
+L= (T gen,Exec,Eval) :I → T ×(O ×A) ∗ ×R k,
+which encompasses task generation, task execution,
+and feedback, defines the essential mechanics of en-
+vironments. Repeated iterations drive the accumu-
+lation of experience and the progressive evolution
+of the agentπ.
+B Comparative Analysis
+A comparative analysis of methods for scaling task
+complexity and task diversity is presented in Tables
+1 and 2.
+C Evaluation Benchmarks
+Previous evaluation studies have typically focused
+on the intelligence of the agents themselves, but
+there is a lack of direct measurement indicators
+for aspects such as adaptability to the environ-
+ment, interactivity, realism, and robustness. There-
+fore, most environmental assessments are con-
+ducted indirectly, usually by observing the perfor-
+20
+
+
+--- PAGE 21 ---
+Table 1: Comparative Analysis of Task Complexity and Performance Across Methods
+Method Skill Dimension Task Structure Task ComplexityMulti-Turn Performance
+Width Depth
+ToolBench (Qin et al., 2023) Tool Use Sequential 1 -×-
+τ-bench (Yao et al., 2024) Tool Use Sequential 1 -, 30✓-
+BFCL V3 (Patil et al., 2024) Tool Use Sequential 1 -, 20✓-
+c3-bench (Yu et al., 2025a) Tool Use Compositional 1∼4 -✓-
+TaskCraft (Shi et al., 2025) Tool Use Compositional 2 1∼4, 7×-
+WebRL (Qi et al., 2025) Web Compositional 1∼4 -,>10✓-
+WebDancer-32B (Wu et al., 2025a) Web Compositional - 2∼4, 10×40.7
+WebShaper-32B (Tao et al., 2025b) Web Graph-Based - 3∼7, 30×52.4
+WebSailor-32B (Li et al., 2025b) Web Graph-Based - 2∼8, 30×53.2
+WebExplorer-8B (Li et al., 2025b) Web Graph-Based - 0∼6, 100×50.0
+Notes:Widthdenotes the number of requirements that must be satisfied within a single task.Depthdenotes the number of tool
+calls/steps per task, where the first value indicates the range of steps taken by the majority of tasks and the second value gives the
+maximum steps.Performancereports GAIA (Mialon et al., 2023) scores (if available).Multi-Turnindicates whether interaction
+between the user and the agent is multi-turn.
+Table 2: Comparative Analysis of Environment/Task Diversity across Methods
+Method Modality Skill Dimension # of Envs # of Tasks # of Trajs Source Performance
+SWE ALF
+SWE-Gym-32B (Pan et al., 2025a) Text Code; - 2,438 491 Real 20.6 -
+R2E-Gym-32B (Jain et al., 2025) Text Code; - 8,135 3,321 Synth 34.4 -
+SWE-Smith-32B (Yang et al., 2025a) Text Code; - 50,137 5,016 Both 40.2 -
+AgentGen-70B (Hu et al., 2025c) Text Planning; 592 11,840 7,246 Synth - 19.4 ∗
+AgentGym-70B (Xi et al., 2024)Text +
+Visual
+Web; Embodied;
+Code; Tool Use; 14 89 6,130 Both - 88.0
+AgentBank-13B (Song et al., 2024)Text +
+Visual
+Web; Embodied;
+Code; Tool Use; 16 - 51,287 Both - 72.4
+Notes:SWErefers to SWE-bench (Jimenez et al., 2023).ALFrefers to ALFWorld (Shridhar et al., 2020). ∗ Performance on
+out-of-domain tasks.
+mance of intelligent agents to reflect the quality
+of the environment. For instance, studies such as
+TaskCraft (Shi et al., 2025) and AgentScaler (Fang
+et al., 2025) train the agents through the trajectories
+generated by the interaction between the environ-
+ment and the agents, thereby evaluating the envi-
+ronment. The stronger performance of the agents is
+regarded as an indirect indication of higher environ-
+mental quality. Initially, direct measurements of the
+environment are mainly limited to symbolic or tex-
+tual environments. Bytesized32 (Wang et al., 2023)
+proposes specific-task text games and evaluates
+them using automated metrics in terms of fidelity,
+validity, specification adherence, and winnability.
+Text2World (Hu et al., 2025b) benchmarks the
+generation of symbolic world models, using struc-
+tural similarity for overall evaluation, and captur-
+ing more granular features such as action dynamics
+through component-level F1 scores. Recent studies
+have begun to extend the direct assessment to more
+modalities. VidOSC (Xue et al., 2024) explores
+the dynamic characteristics of open-world environ-
+ments. WorldScore (Duan et al., 2025) proposes a
+unified framework for evaluating world generation.
+While WorldPrediction (Chen et al., 2025a) focuses
+on advanced visual reasoning, emphasizing long-
+term procedural planning and semantic-time ab-
+straction capabilities. Despite these advancements,
+comprehensive and universal assessment protocols
+are still scarce, highlighting the need for more gen-
+eralized and domain-independent methodologies
+to rigorously and directly evaluate environmental
+quality beyond the performance metrics of intelli-
+gent agents.
+D Applications Across Domains
+Driven by interactions with dynamic and diverse
+environments, recent agentic systems built on state-
+of-the-art LLM families such as GPT (OpenAI,
+2025a), Claude (Anthropic, 2025), Gemini (Team
+et al., 2024), and Qwen (Bai et al., 2023) have be-
+come increasingly powerful and widely applicable.
+21
+
+
+--- PAGE 22 ---
+Tool UseIn tool-use scenarios, environments ex-
+pose APIs and function calls as structured action
+spaces for agents, enabling them to reason with
+external tools through function calling or code gen-
+eration (OpenAI, 2023; Anthropic, 2024; Wu et al.,
+2025b; Mastouri et al., 2025; Luo et al., 2025b;
+Wang et al., 2025e; Fan et al., 2025).
+Software EngineeringIn code generation or
+software engineering scenarios, environments
+leverage repositories, test frameworks, and IDE
+integration to cultivate agents’ long-horizon pro-
+gramming capabilities. Systems such as Qwen3-
+Coder (Qwen Team, 2024) and Claude 4 (An-
+thropic, 2025) demonstrate reliability in code edit-
+ing and debugging. ReTool (Feng et al., 2025)
+novelly integrates code-interpreter execution into
+the reasoning loop, enabling agents to exhibit code
+self-correction and adaptive tool selection. SWE-
+smith (Yang et al., 2025a) and R2E-Gym (Jain et al.,
+2025) develop scalable, executable code environ-
+ments based on GitHub repositories, enabling the
+further evolution of SWE agents.
+Web NavigationIn web navigation scenarios,
+environments are typically built on HTML/DOM
+structures to support tasks such as browsing, form
+filling, and transactions (Lai et al., 2024; Fosowl,
+2024; Significant-Gravitas, 2023), requiring agents
+to click buttons and navigate between web pages.
+Graphical user interface (GUI) environments ex-
+tend these tasks to desktops and mobile devices,
+further complicating task complexity (Qin et al.,
+2025; Ye et al., 2025a; Lu et al., 2025b; Liu et al.,
+2024b; Sun et al., 2022; Huang et al., 2025b).
+Computer UseIn more recent computer-use sce-
+narios, environments integrate terminals, different
+operating systems, various applications, and APIs,
+making tasks much more interactive, open-ended,
+and realistic (Wang et al., 2025d,a; Xie et al., 2024;
+OpenAI, 2025; Jia et al., 2025a; Xie et al., 2025).
+Deep ResearchIn deep research scenarios, en-
+vironments demand stronger long-context reason-
+ing and more robust retrieval capabilities, as
+demonstrated by prominent long-form tasks like
+AstaBench (Bragg et al., 2025), DeepResearch-
+Bench (Du et al., 2025), and ResearchQA (Yifei
+et al., 2025). By learning from the interactive expe-
+riences collected from these environments, agentic
+systems such as Tongyi DR (Tongyi DeepResearch
+Team, 2025), Gemini DR (Team et al., 2024), Ope-
+nAI DR (OpenAI, 2025b), and DR Tulu!(Shao
+et al., 2025) are able to conduct sustained, in-depth
+analysis with mitigated context dilution.
+E Ethics and Safety Implications
+Agent systems require robust ethical safeguards,
+interoperable standards, and alignment with emerg-
+ing regulatory frameworks to enable responsible
+integration into the global technology ecosystem
+(Howell and Ifayemi, 2024). Some prior work
+focuses specifically on safety, such as mitigating
+inherent biases that produce discriminatory out-
+puts or defending against malicious inputs that
+circumvent safety-alignment mechanisms (Zhao
+and Gómez Fariñas, 2023). However, new chal-
+lenges are likely to emerge as agents accumulate
+experience through interactions with their environ-
+ments and with other agents, and as their capabil-
+ities for autonomous task planning, external data
+access, and tool use continue to grow. For example,
+prompt injection or tool injection attacks on a sin-
+gle agent may lead to privacy breaches or system-
+wide contamination, while agents empowered to
+autonomously operate on external data can, in the
+absence of strict safeguards, cause irreversible dam-
+age by initiating fund transfers or deleting critical
+files (Tang et al., 2025). Therefore, when devel-
+oping scaled environments for future LLM-based
+agents, safety considerations must be treated as a
+central and indispensable element of system de-
+sign.
+22

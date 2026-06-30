@@ -1,0 +1,786 @@
+topic: "OPD / OPSD: on-policy distillation and on-policy self-distillation"
+updated: "2026-06-28"
+scope:
+  start: "2025-12-01"
+  end: "2026-06-27"
+  sources:
+    - "arXiv API exact phrase search"
+    - "arXiv abs/pdf pages for selected papers"
+  queries:
+    - "\"on-policy distillation\""
+    - "\"on-policy self-distillation\""
+    - "\"On-Policy Self-Distillation\""
+    - "\"OPD\" AND \"distillation\""
+    - "\"OPSD\""
+    - "\"on-policy context distillation\""
+  screening:
+    total_candidates_seen: 241
+    rough_relevant_candidates: 170
+    excluded_vertical_or_noise: "medical/healthcare, power grid, protein design, MRI, finance/legal-like verticals, and unrelated acronym collisions"
+papers:
+  - id: "survey-opd-llms-2604-00626"
+    title: "A Survey of On-Policy Distillation for Large Language Models"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.00626"
+    arxiv: "2604.00626"
+    code: "https://github.com/nick7nlp/Awesome-LLM-On-Policy-Distillation"
+    route: "survey-meta"
+    role: "综述"
+    status: "精读"
+    notes: "按 objective functions、signal sources、training dynamics 组织 OPD。"
+
+  - id: "brief-overview-opsd-2605-18141"
+    title: "A Brief Overview: On-Policy Self-Distillation In Large Language Models"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.18141"
+    arxiv: "2605.18141"
+    code: ""
+    route: "survey-meta"
+    role: "综述"
+    status: "精读"
+    notes: "OPSD 简短综述，强调 self-teacher 与显存/成本优势。"
+
+  - id: "formula-driven-survey-opd-2606-22793"
+    title: "A Formula-Driven Survey and Research Agenda for On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.22793"
+    arxiv: "2606.22793"
+    code: ""
+    route: "survey-meta"
+    role: "综述"
+    status: "精读"
+    notes: "把 OPD 写成 feedback-to-update 问题，区分 temporal credit、vocabulary routing 和 support choices。"
+
+  - id: "stable-opd-target-reformulation-2601-07155"
+    title: "Stable On-Policy Distillation through Adaptive Target Reformulation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2601.07155"
+    arxiv: "2601.07155"
+    code: ""
+    route: "objective-stability"
+    role: "近期工作"
+    status: "略读"
+    notes: "早期稳定 OPD recipe。"
+
+  - id: "self-distilled-reasoner-2601-18734"
+    title: "Self-Distilled Reasoner: On-Policy Self-Distillation for Large Language Models"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2601.18734"
+    arxiv: "2601.18734"
+    code: ""
+    route: "opsd-self-teacher"
+    role: "转折点"
+    status: "精读"
+    notes: "OPSD 代表性起点：同一模型在 privileged context 下教普通 context 下的自己。"
+
+  - id: "on-policy-context-distillation-2602-12275"
+    title: "On-Policy Context Distillation for Language Models"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2602.12275"
+    arxiv: "2602.12275"
+    code: ""
+    route: "context-internalization"
+    role: "代表作"
+    status: "略读"
+    notes: "把 context distillation 与 OPD 连接起来。"
+
+  - id: "generalized-opd-reward-extrapolation-2602-12125"
+    title: "Learning beyond Teacher: Generalized On-Policy Distillation with Reward Extrapolation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2602.12125"
+    arxiv: "2602.12125"
+    code: ""
+    route: "objective-stability"
+    role: "近期工作"
+    status: "略读"
+    notes: "探索学生是否能通过 reward extrapolation 超过 teacher。"
+
+  - id: "opd-from-reasoning-prefixes-2602-15260"
+    title: "Fast and Effective On-policy Distillation from Reasoning Prefixes"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2602.15260"
+    arxiv: "2602.15260"
+    code: ""
+    route: "horizon-control"
+    role: "近期工作"
+    status: "略读"
+    notes: "用 reasoning prefix 降低 full rollout 成本。"
+
+  - id: "revisiting-opd-failure-modes-2603-25562"
+    title: "Revisiting On-Policy Distillation: Empirical Failure Modes and Simple Fixes"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2603.25562"
+    arxiv: "2603.25562"
+    code: ""
+    route: "objective-stability"
+    role: "批判"
+    status: "略读"
+    notes: "早期系统经验失败模式分析。"
+
+  - id: "vla-opd-2603-26666"
+    title: "VLA-OPD: Bridging Offline SFT and Online RL for Vision-Language-Action Models via On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2603.26666"
+    arxiv: "2603.26666"
+    code: ""
+    route: "multimodal-vla-robotics"
+    role: "近期工作"
+    status: "候选"
+    notes: "VLA 中连接 offline SFT 与 online RL。"
+
+  - id: "self-distilled-rlvr-2604-03128"
+    title: "Self-Distilled RLVR"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.03128"
+    arxiv: "2604.03128"
+    code: ""
+    route: "opsd-rlvr-hybrid"
+    role: "转折点"
+    status: "精读"
+    notes: "指出纯 OPSD 的 information leakage，主张 RLVR reward anchor + token-level modulation。"
+
+  - id: "soda-black-box-opd-2604-03873"
+    title: "SODA: Semi On-Policy Black-Box Distillation for Large Language Models"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.03873"
+    arxiv: "2604.03873"
+    code: ""
+    route: "systems-constraints"
+    role: "代表作"
+    status: "略读"
+    notes: "black-box teacher 场景。"
+
+  - id: "demystifying-opd-length-inflation-2604-08527"
+    title: "Demystifying OPD: Length Inflation and Stabilization Strategies for Large Language Models"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.08527"
+    arxiv: "2604.08527"
+    code: ""
+    route: "objective-stability"
+    role: "批判"
+    status: "略读"
+    notes: "长度膨胀失败模式。"
+
+  - id: "skill-sd-multiturn-agents-2604-10674"
+    title: "Skill-SD: Skill-Conditioned Self-Distillation for Multi-turn LLM Agents"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.10674"
+    arxiv: "2604.10674"
+    code: ""
+    route: "agentic-credit"
+    role: "近期工作"
+    status: "候选"
+    notes: "skill-conditioned self-distillation for multi-turn agents。"
+
+  - id: "rethinking-opd-phenomenology-2604-13016"
+    title: "Rethinking On-Policy Distillation of Large Language Models: Phenomenology, Mechanism, and Recipe"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.13016"
+    arxiv: "2604.13016"
+    code: ""
+    route: "objective-stability"
+    role: "代表作"
+    status: "略读"
+    notes: "机制与 recipe 总结。"
+
+  - id: "tip-token-importance-opd-2604-14084"
+    title: "TIP: Token Importance in On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.14084"
+    arxiv: "2604.14084"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "token importance 方向。"
+
+  - id: "tcod-multiturn-agents-2604-24005"
+    title: "TCOD: Exploring Temporal Curriculum in On-Policy Distillation for Multi-turn Autonomous Agents"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2604.24005"
+    arxiv: "2604.24005"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "multi-turn temporal curriculum。"
+
+  - id: "gui-sd-2605-00642"
+    title: "Learn where to Click from Yourself: On-Policy Self-Distillation for GUI Grounding"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.00642"
+    arxiv: "2605.00642"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "GUI grounding 的 OPSD，teacher 使用 bounding box / Gaussian spatial privilege。"
+
+  - id: "many-faces-opd-2605-11182"
+    title: "The Many Faces of On-Policy Distillation: Pitfalls, Mechanisms, and Fixes"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.11182"
+    arxiv: "2605.11182"
+    code: ""
+    route: "failure-analysis"
+    role: "转折点"
+    status: "精读"
+    notes: "OPD/OPSD 成败边界与三类失败机制。"
+
+  - id: "adaptive-teacher-exposure-2605-11458"
+    title: "Adaptive Teacher Exposure for Self-Distillation in LLM Reasoning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.11458"
+    arxiv: "2605.11458"
+    code: ""
+    route: "opsd-self-teacher"
+    role: "代表作"
+    status: "略读"
+    notes: "调节 self-teacher 可见 reference reasoning 的程度。"
+
+  - id: "decoupling-kl-trajectories-2605-16826"
+    title: "Decoupling KL and Trajectories: A Unified Perspective for SFT, DAgger, Offline RL, and OPD in LLM Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.16826"
+    arxiv: "2605.16826"
+    code: ""
+    route: "conceptual-state-distribution"
+    role: "转折点"
+    status: "精读"
+    notes: "prefix source 与 KL direction 解耦，统一四类 distillation/RL objective。"
+
+  - id: "vision-opd-2605-18740"
+    title: "Vision-OPD: Learning to See Fine Details for Multimodal LLMs via On-Policy Self-Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.18740"
+    arxiv: "2605.18740"
+    code: ""
+    route: "multimodal-vlm"
+    role: "代表作"
+    status: "精读"
+    notes: "crop teacher -> full-image student，内化细粒度视觉 evidence。"
+
+  - id: "position-weighted-opsd-2605-21606"
+    title: "When Are Teacher Tokens Reliable? Position-Weighted On-Policy Self-Distillation for Reasoning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.21606"
+    arxiv: "2605.21606"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "OPSD teacher token reliability 的位置加权。"
+
+  - id: "search-e1-2605-22511"
+    title: "Search-E1: Self-Distillation Drives Self-Evolution in Search-Augmented Reasoning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.22511"
+    arxiv: "2605.22511"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "GRPO 与 OPSD 交替，用 sibling successful trajectory 做 privileged context。"
+
+  - id: "states-not-tokens-2605-22731"
+    title: "Post-Training is About States, Not Tokens: A State Distribution View of SFT, RL, and On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.22731"
+    arxiv: "2605.22731"
+    code: ""
+    route: "conceptual-state-distribution"
+    role: "转折点"
+    status: "精读"
+    notes: "把后训练解释为 state-distribution shaping。"
+
+  - id: "token-teachability-2605-26844"
+    title: "Not All Disagreement Is Learnable: Token Teachability in On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.26844"
+    arxiv: "2605.26844"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "区分可学习与不可学习的 teacher-student disagreement。"
+
+  - id: "early-stopping-rollout-2605-27028"
+    title: "Less is More: Early Stopping Rollout for On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.27028"
+    arxiv: "2605.27028"
+    code: ""
+    route: "horizon-control"
+    role: "代表作"
+    status: "略读"
+    notes: "减少后段 teacher fidelity decay。"
+
+  - id: "stepopsd-2605-27140"
+    title: "StepOPSD: Step-Aware Online Preference Distillation for Agent Reinforcement Learning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.27140"
+    arxiv: "2605.27140"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "把 agent trajectory 拆成 action-centered step segments。"
+
+  - id: "adwin-opd-2605-28396"
+    title: "ADWIN: Adaptive Windows for Horizon-Aware On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.28396"
+    arxiv: "2605.28396"
+    code: ""
+    route: "horizon-control"
+    role: "代表作"
+    status: "略读"
+    notes: "adaptive rollout windows。"
+
+  - id: "rosd-2605-28014"
+    title: "ROSD: Reflective On-Policy Self-Distillation for Language Model Reasoning across Domains"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.28014"
+    arxiv: "2605.28014"
+    code: ""
+    route: "opsd-self-teacher"
+    role: "代表作"
+    status: "略读"
+    notes: "reflection-based OPSD for cross-domain reasoning。"
+
+  - id: "full-rollouts-necessary-2605-31490"
+    title: "Are Full Rollouts Necessary for On-Policy Distillation?"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.31490"
+    arxiv: "2605.31490"
+    code: ""
+    route: "horizon-control"
+    role: "代表作"
+    status: "略读"
+    notes: "直接质疑 full rollout 必要性。"
+
+  - id: "supervision-fidelity-decay-2605-30833"
+    title: "Your Teacher Can't Help You Here: Combating Supervision Fidelity Decay in On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2605.30833"
+    arxiv: "2605.30833"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "teacher supervision 在偏离 prefix 上失真。"
+
+  - id: "trust-region-opd-2606-01249"
+    title: "Trust Region On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.01249"
+    arxiv: "2606.01249"
+    code: ""
+    route: "objective-stability"
+    role: "代表作"
+    status: "略读"
+    notes: "trust-region 约束 OPD 更新。"
+
+  - id: "omniopd-2606-01476"
+    title: "OmniOPD: Logit-Free On-Policy Distillation via Speculative Verification"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.01476"
+    arxiv: "2606.01476"
+    code: ""
+    route: "systems-constraints"
+    role: "代表作"
+    status: "略读"
+    notes: "logit-free OPD。"
+
+  - id: "filter-then-reweight-2606-02684"
+    title: "Filter, Then Reweight: Rethinking Optimization Granularity in On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.02684"
+    arxiv: "2606.02684"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "trajectory/token 先过滤再重加权。"
+
+  - id: "oprd-2606-06021"
+    title: "OPRD: On-Policy Representation Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.06021"
+    arxiv: "2606.06021"
+    code: ""
+    route: "objective-stability"
+    role: "近期工作"
+    status: "略读"
+    notes: "把 OPD 信号扩展到 representation。"
+
+  - id: "geometry-opd-2606-07082"
+    title: "On the Geometry of On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.07082"
+    arxiv: "2606.07082"
+    code: ""
+    route: "conceptual-state-distribution"
+    role: "代表作"
+    status: "精读"
+    notes: "OPD 的参数空间几何、relaxed off-principal regime 和 subspace locking。"
+
+  - id: "thinking-without-images-2606-08719"
+    title: "Thinking Without Images: Internalizing Visual Manipulation with On-Policy Self-Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.08719"
+    arxiv: "2606.08719"
+    code: ""
+    route: "context-internalization"
+    role: "代表作"
+    status: "略读"
+    notes: "把视觉操作/zooming 内化，减少推理时工具调用。"
+
+  - id: "kl-agreement-trap-2606-09471"
+    title: "Escaping the KL Agreement Trap in On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.09471"
+    arxiv: "2606.09471"
+    code: ""
+    route: "objective-stability"
+    role: "代表作"
+    status: "略读"
+    notes: "低 KL 不等于有效 teacher guidance。"
+
+  - id: "tokenizer-barrier-2606-09456"
+    title: "Breaking the Tokenizer Barrier: On-Policy Distillation across Model Families"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.09456"
+    arxiv: "2606.09456"
+    code: ""
+    route: "systems-constraints"
+    role: "代表作"
+    status: "略读"
+    notes: "cross-tokenizer OPD。"
+
+  - id: "hero-2606-11559"
+    title: "HERO: Hindsight-Enhanced Reflection from Environment Observations for Agentic Self-Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.11559"
+    arxiv: "2606.11559"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "用 next environment observation 做局部 turn diagnosis。"
+
+  - id: "rlcsd-2606-11709"
+    title: "RLCSD: Reinforcement Learning with Contrastive On-Policy Self-Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.11709"
+    arxiv: "2606.11709"
+    code: ""
+    route: "opsd-rlvr-hybrid"
+    role: "代表作"
+    status: "略读"
+    notes: "contrastive OPSD + RL。"
+
+  - id: "dense-supervision-sparse-updates-2606-13657"
+    title: "Dense Supervision, Sparse Updates: On the Sparsity and Geometry of On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.13657"
+    arxiv: "2606.13657"
+    code: ""
+    route: "conceptual-state-distribution"
+    role: "代表作"
+    status: "略读"
+    notes: "dense supervision 下的 sparse parameter update。"
+
+  - id: "turn-level-guidance-2606-15912"
+    title: "On-Policy Distillation with Curriculum Turn-level Guidance for Multi-turn Agents"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.15912"
+    arxiv: "2606.15912"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "curriculum turn-level guidance for agents。"
+
+  - id: "opd-evolver-2606-17628"
+    title: "OPD-Evolver: Cultivating Holistic Agent Evolver via On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.17628"
+    arxiv: "2606.17628"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "slow-fast co-evolution，把 memory read/use/write/maintain 能力内化。"
+
+  - id: "self-future-dllms-2606-18195"
+    title: "Learning from the Self-future: On-policy Self-distillation for dLLMs"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.18195"
+    arxiv: "2606.18195"
+    code: ""
+    route: "opsd-self-teacher"
+    role: "近期工作"
+    status: "候选"
+    notes: "扩展 OPSD 到 diffusion LLM。"
+
+  - id: "learning-from-own-solutions-2606-18810"
+    title: "Learning from Own Solutions: Self-Conditioned Credit Assignment for Reinforcement Learning with Verifiable Rewards"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.18810"
+    arxiv: "2606.18810"
+    code: ""
+    route: "opsd-rlvr-hybrid"
+    role: "近期工作"
+    status: "略读"
+    notes: "用 own solutions 做 self-conditioned credit。"
+
+  - id: "visual-opsd-2606-18974"
+    title: "Visual-OPSD: Cross-Modal On-Policy Self-Distillation for Efficient Unified Multimodal Reasoning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.18974"
+    arxiv: "2606.18974"
+    code: ""
+    route: "multimodal-vlm"
+    role: "代表作"
+    status: "精读"
+    notes: "把 visual thought pathway 的知识蒸馏到 text pathway。"
+
+  - id: "vigos-2606-19120"
+    title: "Seeing Before Reasoning: Decoupling Perception and Reasoning for Shortcut-Resilient Multimodal On-Policy Self-Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.19120"
+    arxiv: "2606.19120"
+    code: ""
+    route: "multimodal-vlm"
+    role: "代表作"
+    status: "精读"
+    notes: "ViGOS，视觉感知 teacher 与 reasoning teacher 解耦，避免 text shortcut。"
+
+  - id: "sage-opd-2606-19659"
+    title: "SAGE-OPD: Selective Agent-Guided Intervention for Multi-Turn On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.19659"
+    arxiv: "2606.19659"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "候选"
+    notes: "multi-turn selective intervention。"
+
+  - id: "prefix-guided-opd-2606-21994"
+    title: "Prefix-Guided On-Policy Distillation: Mining Golden Trajectories from Rollouts"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.21994"
+    arxiv: "2606.21994"
+    code: ""
+    route: "horizon-control"
+    role: "代表作"
+    status: "略读"
+    notes: "从 rollout 中挖 golden trajectories。"
+
+  - id: "position-bias-opd-2606-22600"
+    title: "On the Position Bias of On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.22600"
+    arxiv: "2606.22600"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "前段 token 通常更可靠，提出 IW-OPD。"
+
+  - id: "evidence-tokens-opd-2606-22830"
+    title: "Finding the Evidence: Discovering Decision-Supporting Tokens for On-Policy Reasoning Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.22830"
+    arxiv: "2606.22830"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "识别 decision-supporting tokens。"
+
+  - id: "renio-2606-23104"
+    title: "ReNIO: Reweighting Negative Trajectory Importance for LLM On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.23104"
+    arxiv: "2606.23104"
+    code: ""
+    route: "selective-credit"
+    role: "近期工作"
+    status: "略读"
+    notes: "重加权 negative trajectories，在 OPD/OPSD 中都讨论。"
+
+  - id: "blockwise-policy-drift-gating-2606-24084"
+    title: "Blockwise Policy-Drift Gating for On-Policy Distillation"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.24084"
+    arxiv: "2606.24084"
+    code: ""
+    route: "selective-credit"
+    role: "代表作"
+    status: "略读"
+    notes: "按 block 检测 policy drift 并 gating。"
+
+  - id: "asyncopd-2606-24143"
+    title: "AsyncOPD: How Stale Can On-Policy Distillation Be?"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.24143"
+    arxiv: "2606.24143"
+    code: ""
+    route: "systems-constraints"
+    role: "代表作"
+    status: "候选"
+    notes: "研究 stale rollout / asynchronous OPD。"
+
+  - id: "v-zero-2606-25319"
+    title: "V-Zero: Answer-Label-Free On-Policy Distillation with Contrastive Evidence Gating for Fine-Grained Visual Reasoning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.25319"
+    arxiv: "2606.25319"
+    code: ""
+    route: "multimodal-vlm"
+    role: "代表作"
+    status: "精读"
+    notes: "answer-label-free OPD，positive/negative evidence view 的 contrastive gate。"
+
+  - id: "opsd-reduces-diversity-2606-26091"
+    title: "On-Policy Self-Distillation with Sampled Demonstrations Reduces Output Diversity"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.26091"
+    arxiv: "2606.26091"
+    code: ""
+    route: "opsd-self-teacher"
+    role: "批判"
+    status: "精读"
+    notes: "OPSD 可能提高 pass@1 但压缩 pass@k/functional diversity。"
+
+  - id: "opid-2606-26790"
+    title: "OPID: On-Policy Skill Distillation for Agentic Reinforcement Learning"
+    authors: []
+    year: 2026
+    venue: "arXiv"
+    url: "https://arxiv.org/abs/2606.26790"
+    arxiv: "2606.26790"
+    code: ""
+    route: "agentic-credit"
+    role: "代表作"
+    status: "精读"
+    notes: "从 completed on-policy trajectories 抽取 hierarchical hindsight skills。"

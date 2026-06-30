@@ -1,0 +1,750 @@
+===== Page 1 =====
+
+Scalable Environments Drive Generalizable Agents
+Jiayi Zhang1,2, Fanqi Kong2,3, Guibin Zhang4, Maojia Song5, Zhaoyang Yu2,
+Jianhao Ruan1,2, Jinyu Xiang1, Bang Liu6,†, Chenglin Wu2,†, Yuyu Luo1,†
+1HKUST(GZ), 2DeepWisdom, 3PKU, 4NUS,
+5SUTD, 6UdeM & Mila
+Abstract
+Generalizable agents should adapt to diverse tasks and unseen environments be-
+yond their training distribution. This position paper argues that such generalization
+requires environment scaling: expanding the distribution of executable rule-sets
+that agents interact with, rather than only increasing trajectories or tasks within
+fixed benchmarks. Current scaling practices largely focus on collecting more expe-
+rience or broader task sets under fixed interaction rules, leaving agents brittle when
+underlying interfaces, dynamics, observations, or feedback signals change. The
+core challenge is therefore a world-level distribution shift: agents need systematic
+exposure to environments with meaningfully different executable rule-sets. To
+clarify this challenge, we propose a unified taxonomy that separates trajectory
+scaling, task scaling, and environment scaling by their primary deliverables and by
+what changes in the executable rule-set. Building on this taxonomy, we synthesize
+construction paradigms for scalable environments, contrasting programmatic gen-
+erators that prioritize controllability and verifiability with generative world models
+that offer broader coverage and open-endedness. We further outline how envi-
+ronment scaling can be coupled with stateful learning mechanisms, emphasizing
+learned update rules for cross-environment adaptation. We conclude by discussing
+alternative perspectives and argue that scalable environments provide the essential
+substrate for measurable and controllable progress toward robust general agents.
+1 Introduction
+Progress in general agents increasingly depends on acquiring diverse, high-quality experience through
+interaction, not only on scaling model parameters or static corpora [23, 28]. Humans and artificial
+agents improve by acting in environments, observing consequences, and accumulating knowledge [10,
+22, 38, 41]. This shifts the bottleneck from model capacity to experience supply, namely, how to
+generate interaction data that reliably drives continual improvement.
+A defining feature of general intelligence is competence across environments, transferring skills
+under changes in executable rules, including action interfaces, transition dynamics, and observa-
+tion processes. Humans exhibit this because our accessible environment distribution is effectively
+unbounded; we can enter and create new digital and physical worlds with different rules, tools,
+and interaction patterns [40]. Crucially, humans do not merely accumulate experience; we actively
+explore and manipulate new environments to infer latent rules and affordances, building a highly
+adaptive world model [37] that supports fast skill acquisition and robust adaptation even in previously
+unseen worlds [25]. In contrast, today’s Language agents are typically trained and evaluated within a
+narrow set of fixed environments, and their performance often collapses when these rules shift. This
+is not merely a shortage of data within one benchmark; it is a world distribution shift problem.
+Recent work increasingly uses the term environment scaling to describe heterogeneous practices:
+scaling trajectories in a fixed benchmark [18, 21], expanding task sets under fixed rules [17, 30], or
+constructing new worlds with different rules altogether [6, 29, 33, 43]. This conceptual overload
+Preprint.
+6202
+yaM
+81
+]IA.sc[
+1v18181.5062:viXra
+
+
+===== Page 2 =====
+
+Bottoleneck: Static Data → Interactive Worlds
+LM data Trajectories Tasks Environment
+Scale tokens corpus rollouts verifier goal tasks rules interfaces
+Gain language knowledge policy competence env generalization cross-env adaptation
+Figure 1: Bottleneck shifts as we scale agents: from static data to interactive worlds. Different
+scaling targets yield different primary gains: LM data improves language and knowledge; trajectories
+improve policy competence; tasks improve environment generalization within a fixed rule set;
+environments enable cross-environment adaptation under changing rules and interfaces.
+obscures what is being scaled and makes comparisons difficult. Trajectory scaling and task scaling are
+valuable and often necessary, but they mainly strengthen competence within a fixed rule set. Without
+a systematic way to expand the environment distribution itself, the field risks overfitting to a few
+worlds while leaving cross-environment competence underspecified. Scaling experience in a fixed
+world cannot substitute for scaling the world’s agents must learn to live in. Fig. 1 summarizes this
+bottleneck shift by mapping each scaling target to its primary gain, from language and knowledge, to
+policy competence, to environment generalization, and ultimately to cross-environment adaptation as
+rules and interfaces vary.
+Our position is that scalable environments drive generalizable agents: they provide a systematic
+way to generate, compose, and evaluate families of executable environments with meaningfully
+different rules. This is distinct from scaling trajectories or tasks within a fixed world. Rather than
+only improving competence under one rule set, environment scaling targets cross-world adaptation
+by exposing agents to changes in interfaces, dynamics, feedback, and social structure. As these
+factors vary, previously effective behaviors may fail, forcing agents to infer new rules and update
+their strategies through interaction. Scalable environments therefore make adaptation trainable and
+measurable through controlled rule shifts, while also supporting meta-learning, dynamics inference,
+and modular skill reuse across heterogeneous settings.
+In this paper, we organize the landscape and outline a path forward. First, we introduce an operational
+taxonomy that distinguishes trajectory scaling, task scaling, and environment scaling by their
+primary deliverables and what changes in the executable rule-set. Second, we synthesize two major
+paradigms for scaling environments: programmatic generators that emphasize controllability and
+verifiability, and generative world models that offer broad coverage and open-endedness. And we
+discuss their tradeoffs and design principles. Third, we clarify boundary cases where terminology
+diverges and summarize implications for learning under heterogeneity. Our goal is to provide a
+unifying lens and a concrete call-to-action: environments should be treated as first-class artifacts that
+can be scaled, verified, and measured.
+Contributions.
+• We argue that cross-environment competence is a prerequisite for general agents, and that scalable
+environments are therefore inevitable rather than optional.
+• We propose an operational taxonomy that distinguishes trajectory, task, and environment scaling,
+including decision rules for boundary cases.
+• We synthesize programmatic and generative paradigms for environment scaling and extract
+practical design principles and tradeoffs.
+2 Preliminaries
+We introduce a lightweight formulation that fixes notation for agent environment interaction. We
+model an ENVIRONMENT as an executable rule set and an AGENT as a stateful system with a
+mental state that can be updated from experience. This view will serve as the basis for distinguishing
+trajectory, task, and environment scaling in Sec. 3.
+2
+
+
+===== Page 3 =====
+
+A. Taxonomy B. Deliverables C. Leverage + Gains
+Env Scaling
+Action Obs. Signal Imitation cross-world Adaption
+Exploration in-world Generalize
+Task Scaling
+ment
+Goals Compose Verify
+M
+W
+od
+o
+e
+r
+l
+l
+i
+d
+ng
+in-env Policy
+En L
+vi
+e
+r
+v
+o
+e
+n
+l
+↑
+Trajectory
+Scaling Legend Env. scaling
+Traces Coverage Quality Meta Task scaling Traj. Scaling
+Learning
+D. Closed-loop Executable worlds scale experience.
+Generate Interact Learn Expand
+Figure 2: Scalable environments as a substrate for scaling agents. We organize scaling into
+trajectory, task, and environment regimes (A) with corresponding deliverables (B), relate them to
+learning mechanisms and capability (C), and summarize the generate–interact–learn–scale loop (D).
+Environment as an executable rule set. We model an environment E as an executable specification
+of interaction rules, which determines what actions are available, how the world evolves, what the
+agent observes, and what outcome signals the environment returns:
+E ≜ (cid:0) S, A, T, O, Ω, Y (cid:1) . (1)
+Here S is the state space; A the action interface defined by an interface contract such as tools, APIs,
+or commands; T the transition dynamics; O the observation space with observation interface Ω; and
+Y the environment signal space. The environment signal may include rewards or scores, verifier
+outputs such as unit tests, termination flags, and structured execution outcomes. This definition
+emphasizes that an environment is not merely a collection of tasks, but a reproducible causal process
+that maps actions to transitions, observations, and outcome signals.
+Although E is written as a construction-level executable object, the distinction relevant to agent
+learning is behavioral. Two implementations may use different hidden state spaces S or internal
+transition code T , yet induce the same observable interaction process for the agent. Let h =
+t
+(o , a , y , . . . , o ) denote the observable history before the next action. The rule-set E induces an
+1 1 1 t
+agent-facing interaction kernel
+K (o′, y | h, a) = P (o = o′, y = y | h = h, a = a; E).
+E t+1 t t t
+This kernel captures how observations and feedback signals evolve under executable actions. For
+environment scaling, a generated rule-set should alter this agent-facing process, such as the action
+interface, transition behavior, observation process, or feedback channel.
+Tasks within an environment. A task x specifies what the agent is asked to achieve in a fixed
+environment E. We model tasks with an environment-conditioned distribution:
+x = (g, c, ρ , v),
+0
+where g is the goal, c the constraints, ρ the initial conditions, and v the success verifier. Tasks are
+0
+sampled as x ∼ p(x | E), but do not alter the interaction kernel K . Thus, task scaling changes the
+E
+objective, while environment scaling changes the interaction.
+Trajectories as interaction traces. A trajectory τ is the sequence of interaction records produced
+when an agent runs in environment E on task x:
+(cid:0) (cid:1)
+τ = (o , a , y ), (o , a , y ), . . . , (2)
+1 1 1 2 2 2
+3
+
+
+===== Page 4 =====
+
+where o ∈ O is the observation, a ∈ A is an environment executable action under the interface
+t t
+contract, and y ∈ Y is the environment signal returned at step t. We use τ ∼ p(τ | E, x, π) to denote
+t
+the induced trajectory distribution under an agent policy π.
+2.1 Agents as Stateful Systems
+Agent state. An agent maintains a mental state M ∈ M at time t, capturing internal vari-
+t
+ables that mediate perception, decision making, and learning. We view M as modular, M =
+t t
+(cid:16) (cid:17)
+M mem, M wm, M goal, M reward, . . . , where modules may include memory, a world model,
+t t t t
+goals or motivation, and internal reward or feedback signals.
+Policy and learning. We emphasize two external-facing capabilities of an agent: a POLICY for
+action selection and a LEARNING mechanism that updates its internal state from experience [26, 34,
+38, 39]. Concretely, interaction unfolds in discrete steps. Let s ∈ S denote the environment state.
+t
+The environment provides an observation through its observation interface o = Ω(s ). Given its
+t t
+current mental state, the agent selects an action that is directly executable under the environment
+interface, and the environment transitions according to its dynamics and returns an environment
+signal:
+a ∼ π(· | M ), a ∈ A, s ∼ T (s , a ), y ∈ Y. (3)
+t t t t+1 t t t
+Finally, the agent updates its mental state using the experience tuple, capturing learning such as
+memory writes, world model refinement, or parameter updates: M = L(M , a , o , y ). This
+t+1 t t t+1 t
+formulation makes explicit that an agent is not only defined by action selection, but also by how it
+updates itself from interaction.
+3 The Current State of Environment Scaling: A Taxonomy
+The term environment scaling is increasingly overloaded, covering practices from generating traces
+in a fixed benchmark, to expanding task sets under fixed rules, to instantiating new rule-sets with
+heterogeneous interfaces and dynamics [15]. This ambiguity makes comparisons difficult, since
+similar pipelines can target different axes of generalization. Building on Sec. 2, we categorize scaling
+by its primary deliverable, namely the main object added to the learning loop (Fig. 2).
+Concretely, we distinguish three regimes. (i) Trajectory scaling increases interaction traces and
+expands p(τ | E, x) while keeping the underlying rule-set fixed. (ii) Task scaling broadens the
+distribution of objectives within a fixed rule-set and expands p(x | E). (iii) Environment scaling
+expands the distribution of executable rule-sets and expands p(E), where E = (S, A, T, O, Ω, Y). In
+practice, these regimes can be composed, for example, new environments also yield new task families
+and traces once instantiated. We therefore assign a method by what it primarily produces, namely
+additional traces τ , a broadened task set x ∼ p(x | E), or new rule-sets E ∼ p(E). Ambiguous
+boundary cases, especially between task and environment scaling, are discussed separately in Sec. 3.4.
+3.1 Trajectory Scaling
+Definition: Trajectory Scaling
+Trajectory scaling expands or improves interaction traces τ under a largely fixed environment
+E and a fixed (or slowly varying) task family. Formally, it increases the coverage and quality of
+p(τ | E, x) while keeping the executable rule-set E = (S, A, T, O, Ω, Y) unchanged and without
+substantially altering p(x | E).
+Under trajectory scaling, the main deliverable is richer policy data, including successful demonstra-
+tions, informative failures, and structured environment signals. These traces improve learning both
+directly, through imitation or reinforcement learning, and indirectly, by updating the agent’s internal
+state through L, such as memory, world models [28], and internal evaluators. Together, these updates
+strengthen capability under a fixed rule set, without modifying A, T , Ω, or Y.
+Case studies. Trajectory scaling changes how traces are collected, filtered, or synthesized while
+keeping the executable rule-set fixed. One family uses execution-grounded collection, where agents
+4
+
+
+===== Page 5 =====
+
+act through the same interface A and environment signals Y , such as success checks, unit tests, or
+external verifiers, are used to retain or rank useful traces [1, 12, 36]. Another family uses simulation-
+based synthesis to cheaply expand attempts under the same dynamics T , increasing the coverage of
+p(τ | E, x) without introducing new rule-sets [4, 21]. In both cases, the primary artifact is richer
+trajectory data for improving π or updating the agent state through L, rather than a new task or
+environment distribution.
+3.2 Task Scaling
+Definition: Task Scaling
+Task scaling expands the task distribution p(x | E) under a fixed environment E. Here, tasks vary
+in goals, constraints, initial conditions, while the executable rule-set remains unchanged, namely
+the action interface A, transition dynamics T , observation space O and observation interface Ω,
+and environment signals Y are fixed.
+By broadening the set of objectives within the same world, task scaling strengthens within-
+environment generalization: the agent learns to solve a wider range of tasks without altering the
+underlying rules. Task scaling also typically induces trajectory growth, since executing agents or
+demonstrators on new tasks naturally produces additional traces τ .
+Case Studies. Task scaling is commonly instantiated in two settings, depending on how tasks are
+represented and expanded under a fixed executable rule-set. (i) Open-ended environments. In
+tool-use and computer-use settings, the environment is open-ended in content while the interaction
+rules remain stable through a fixed interface A. Task scaling expands p(x | E) by generating new
+goals under the same interface constraints, often through task composition, seed-task evolution, or
+agent-proposed goals. Verification is usually heterogeneous, relying on partial checks or external
+procedures. A representative example is TaskCraft [27], which generates tasks with controllable
+depth, width, and compositional structure under a fixed interaction interface. Related work expands
+or evaluates web and GUI task distributions under fixed interaction protocols [5, 19, 30, 35]. (ii)
+Closed environments. In embodied and gridworld-style settings, the executable rule-set E is closed
+and fully specified, so tasks can be expressed as explicit goal specifications while keeping A, T , Ω,
+and Y fixed. Task scaling expands p(x | E) by procedurally instantiating structured goals, success
+predicates, or subgoal compositions within the same rules. A representative example is Beyond Fixed
+Tasks [9], which formalizes tasks as structured specifications under a fixed environment. Related
+work expands long-horizon activities and diverse success conditions in similar closed settings [16].
+3.3 Environment Scaling
+Definition: Environment Scaling
+Environment scaling expands the environment distribution p(E) by generating or composing
+environments with meaningfully different executable rule-sets. Under this formulation, envi-
+ronment scaling corresponds to changes in one or more components of E = (S, A, T, O, Ω, Y),
+such as the action interface A, transition dynamics T , observation interface Ω, or environment
+signals Y.
+A change in the executable rule-set should also be meaningful from the agent’s perspective. Let
+z = (o , a , y ) denote one observable interaction record, including the observation, action, and
+t t t t
+environment signal. For a horizon H and a probing policy class Π, we define
+d (E, E′; H, Π) = sup D (P (z | π, E), P (z | π, E′)) .
+beh 1:H 1:H
+π∈Π
+If d (E, E′; H, Π) = 0, then the two implementations are indistinguishable to the agent under the
+beh
+chosen probes, even if their hidden states or internal code differ. In this sense, environment scaling
+should expand behaviorally distinct interaction processes.
+Task scaling varies goals, constraints, or initial conditions within a fixed agent-facing process.
+Environment scaling changes the process itself: the available actions, transition behavior, observation
+process, or feedback channel can shift, and the resulting environment should support repeated
+interactive rollouts. This distinction is what makes environment scaling directly relevant to cross-
+environment competence. As agents encounter behaviorally distinct rule-sets, a single fixed strategy
+5
+
+
+===== Page 6 =====
+
+is often insufficient; the agent must infer environment-specific regularities from interaction and update
+its internal state through the learning operator L.
+Case Studies. In contrast to task scaling, environment scaling expands p(E) by introducing new
+executable rule-sets, and is therefore naturally upstream of both tasks and trajectories. When a
+rule-set E changes, it automatically leads to new task families p(x | E) and new interaction traces
+p(τ | E, x). We identify three common types of environment scaling based on which parts of
+E = (S, A, T, O, Ω, Y) are changed.
+(i) Interface Scaling. One route creates new tool-interactive environments by varying the action inter-
+face contract, including which executable actions are available and their constraints. EnvScaler [29]
+programmatically constructs new tool environments by modifying the tool interface and interaction
+rules, expanding p(E) beyond goal-only variations. Related efforts similarly treat interface-level
+variation as a primary driver of environment diversity [8]. (ii) Rule-set Scaling. Another route
+scales environments by composing or generating new rule-sets that alter how the world evolves under
+interaction. AutoEnv [40] generates heterogeneous environments with distinct executable rules and
+measurement setups, making cross-environment generalization measurable and explicitly targeting
+environment-level shift rather than within-environment task variation. Related work in real-world,
+web, robotics, and co-evolution settings also induces new environment instances by modifying under-
+lying rules and difficulty structures [6, 11, 32, 33]. (iii) Generative environment modeling. Learned
+generators and world models provide a generative pathway to environment scaling, where diversity
+is realized through learned simulators that produce varied executable dynamics and observations at
+scale [2, 7]. Such methods offer broader coverage and open-endedness, but they require dedicated
+construction and evaluation protocols to ensure controllability and validity, which we discuss in
+Sec. 4.
+3.4 Boundary Cases
+Many pipelines produce multiple artifacts at once. We resolve ambiguity with a two-stage rule. We
+first classify by the primary deliverable, then use rule-set change as secondary evidence, checking
+whether the executable interaction rules for actions, transitions, observations, or signals change.
+A common confusion is trajectory scaling versus task scaling. If the main deliverable is more or
+higher-quality trajectories under a largely fixed task family, we treat it as trajectory scaling. If the
+main deliverable is an expanded set of goals or specifications under a fixed rule-set, we treat it as
+task scaling, with traces induced downstream when the tasks are executed. Tool-use trace synthesis
+primarily delivers trajectories τ [36], whereas task generators in web and GUI settings primarily
+deliver an expanded p(x | E) and treat traces as secondary artifacts [19, 27, 35].
+The other boundary is whether a method that generates tasks or traces actually creates a new
+environment. The key distinction is whether the output is a standalone, interactable environment
+instance that can be reused for repeated rollouts under a new rule-set, rather than a task-specific path
+or a collection of traces under a different action schema. If validation only ensures that the interface
+elements and execution paths needed for particular tasks work, it is task scaling. If the output is only
+trajectories, it is trajectory scaling. We treat a method as environment scaling only when it delivers a
+reusable environment instance with a modified interface or dynamics contract. Infinite Web [42] fits
+this boundary and is best categorized as task scaling, while tool-interactive environment synthesis
+methods that explicitly construct new environments fall under environment scaling [29].
+4 Scalable Environments: Paradigms, Evaluation, and Usage
+4.1 Programmatic Generators for Scalable Environments
+Programmatic environment scaling expands the environment distribution by constructing executable
+rule-sets through code, rather than synthesizing additional trajectories within a fixed world. Con-
+cretely, a programmatic generator defines a mapping E = g (z), where z ∼ p(z) parameterizes
+θ
+layouts, entities, objectives, and interaction constraints, and the output E instantiates an executable
+interface and dynamics [29, 31, 33, 40]. This style is particularly well-suited for environment scaling
+because it makes the rule-set itself explicit and manipulable: we can deterministically reproduce the
+same environment instance, apply targeted perturbations along specific axes of E (e.g., interface A,
+6
+
+
+===== Page 7 =====
+
+dynamics T , observation process Ω, or signals Y), and systematically generate controlled families of
+environments.
+A key advantage of programmatic generators is verifiability. Since rules are encoded as executable
+programs, unit tests and invariants can validate transition consistency and the correctness of environ-
+ment signals, including reward signals when applicable. This reduces noise caused by underspecified
+or unstable signals and enables rigorous stress tests under well-defined rule shifts. Moreover, pro-
+grammatic generators provide controllability through modular parameterization and compositional
+operators, enabling calibrated curricula and factorized variation over environment axes rather than
+unconstrained diversity that is hard to diagnose.
+A common concern is that purely programmatic worlds may lack semantic richness, limiting their abil-
+ity to probe broad generalization. A useful abstraction is to decompose a programmatic environment
+into a verifiable rule scaffold E¯ and a content variable c:
+E = INSTANTIATE(E¯, c). (4)
+Here E¯ specifies the executable interaction contract (e.g., action interface and transition logic), while
+c controls high-entropy semantics such as page contents, entities, and narratives. By embedding
+language-model calls inside the programmatic scaffold, we can sample
+c ∼ p
+(cid:0)
+c | z,
+E¯(cid:1)
+(5)
+ϕ
+to generate diverse instances within the same underlying rule-set [7]. This augmentation diversifies se-
+mantic content in observations (and thus p(x | E)) while keeping E¯ fixed. This hybridization increases
+semantic diversity without changing the core executable interaction, preserving reproducibility and
+verifiability while substantially enriching the environment distribution.
+Beyond validity and control, programmatic generators expose a natural notion of measurable
+environment complexity. Environment scaling should not only increase the count of instances,
+but also the complexity of the underlying rule-sets being expanded. A useful lens is description
+complexity: how succinctly an executable interaction contract can be specified. While Kolmogorov
+complexity K(E) provides a conceptual ideal, it is not operational and is highly sensitive to language
+and library abstractions in real implementations. Therefore, we treat statistics such as lines of
+code (LoC) only as a coarse engineering footprint of environment definitions, rather than a scientific
+complexity measure. In Sec. 4.3, we complement such implementation-level statistics with behavioral
+indicators (e.g., solution horizon, action branching, or feedback sparsity) that are less sensitive to
+coding style and dependencies. We report representative implementation footprints and use this
+perspective to motivate principled evaluation criteria in Sec. 4.3.
+4.2 Generative World Models for Environment Scaling
+Generative world models scale environments by producing explicit interactive worlds from compact
+specifications such as natural-language prompts. Formally, given a prompt u, the system samples
+an environment instance E ∼ p (E | u). In this sense, text-to-world systems [2] directly expand the
+ϕ
+support of the environment distribution p(E) by instantiating new worlds on demand.
+Crucially, the ability to generate explicit worlds often relies on learning how the world evolves under
+actions, analogous to physical laws in the physical laws in the real world. A common abstraction is a
+dynamics model that supports simulation or rollouts:
+s ∼ p (s | s , a ), o ∼ p (o | s ), (6)
+t+1 ϕ t+1 t t t ϕ t t
+where approaches may differ in training signals and parameterizations, but all aim to capture transfer-
+able regularities of world evolution that enable reusable interaction.
+This perspective highlights a practical prerequisite for generative environment scaling: learning such
+dynamics requires broad world data, which may come from videos and embodied logs, human-created
+interactive content, or synthetic corpora from programmatic simulators. In particular, programmatic
+environment generators can serve as controllable data engines that provide diverse, executable rollouts
+with known interfaces and feedback, while real-world video offers breadth and realism. Therefore,
+generative world models and programmatic generators are complementary: the former enables high-
+coverage novel worlds, while the latter supplies structured data and verification hooks that stabilize
+learning and evaluation. We return to unified evaluation criteria in Sec. 4.3, focusing on validity,
+controllability, consistency, and verifiability of scaled environments.
+7
+
+
+===== Page 8 =====
+
+4.3 Evaluation Criteria for Scalable Environments
+Environment scaling expands a distribution over executable rule-sets p(E), where E =
+(S, A, T, O, Ω, Y ) specifies the state space, action interface, transition dynamics, observation process,
+and feedback channel. Therefore, scalable environment suites should be evaluated not only by
+the number of generated instances, but by whether the induced p(E) is usable and trustworthy for
+measuring cross-environment learning. Appendix 1 provides a minimal suite-level report illustrating
+practical statistics aligned with our evaluation criteria. Concretely, we recommend reporting the
+following criteria.
+Executability. A sampled E should instantiate a runnable interactive process with well-defined
+(A, T, Ω, Y ) and support repeated rollouts. Key indicators include compilation/run success rate,
+crash-free interaction steps, and deterministic replay under fixed seeds and configurations.
+Signals. Since the feedback channel Y defines evaluation signals, unstable rewards collapse learning
+and measurement into noise. Suites should report when available oracle coverage (fraction with
+checkable ground truth or constraints), reward reliability across repeated trials, and invariant violations
+that indicate inconsistencies in T or Y .
+Coverage. Environment scaling should expand the support of p(E) along interpretable axes such as
+interface A, dynamics T , observation process Ω, and feedback Y , rather than producing unconstrained
+diversity. Suites should also support controlled perturbations that vary one component while holding
+others fixed, enabling diagnostic stress tests under well-defined rule shifts.
+Complexity. Since agents experience environments through trajectories τ ∼ p(τ | E, x, π), com-
+plexity should also be characterized behaviorally. We recommend reporting proxies such as minimal
+solution horizon, effective action branching, and feedback sparsity or delay (credit assignment length),
+which are less sensitive to implementation details than code-level statistics.
+Efficiency. Scalable suites must be practical to expand p(E) at scale. We recommend reporting
+generation throughput, cost per valid environment, and simulation cost per step, which determine
+sustainability of environment scaling.
+Together, these criteria quantify environment scaling as a measurable knob over p(E), capturing not
+only instance count but also validity, controllability, diversity, and signal quality, thereby enabling
+reliable study of general agents under world-level distribution shift.
+4.4 Building General Agents with Scalable Environments
+Scalable environments are not only larger testbeds, but also a training substrate for general agents.
+This perspective is increasingly reflected in recent generalist agent systems, which scale training
+across many environments or games rather than a single fixed world, and evaluate transfer to unseen
+ones [3, 24, 41]. In our stateful formulation (Sec. 2.1), an agent is defined by a policy conditioned
+on its internal state, π(a | o , M ), and an update operator L that revises the internal state from
+t t t
+experience. Environment scaling exposes the agent to world-level distribution shift E ∼ p(E), turning
+general-agent training into optimizing performance in expectation over environments, rather than
+within a single fixed world:
+max E (cid:104) E (cid:2) Y(τ ; E) (cid:3) (cid:105) , (7)
+E∼p(E) τ∼p(τ|E,π,L)
+π,L
+where τ denotes an interaction trajectory and Y(τ ; E) is the environment-defined signal aggregated
+along the trajectory.
+Even when the deployment environment is fixed, scalable generators can be used to construct a
+local neighborhood of executable variants around a target environment E . Let p (E | E ) denote a
+0 loc 0
+distribution induced by controlled perturbations of layouts, entities, observation realizations, or other
+factors that preserve the core interaction contract. Training on this localized distribution provides
+abundant on-policy experience while keeping the task semantics anchored to the deployment domain:
+max E (cid:104) E (cid:2) Y(τ ; E) (cid:3) (cid:105) . (8)
+π
+E∼ploc(E|E0) τ∼p(τ|E,π)
+Compared to trajectory scaling inside a single E , this objective measures robustness under executable
+0
+rule variations and reduces brittleness to deployment-time perturbations. Environment scaling also
+8
+
+
+===== Page 9 =====
+
+supplies adaptation experience: agents repeatedly encounter new rule sets and must update their
+internal state to remain effective. We capture this with the recursion,
+M = L(M , o , a , Y ) . a ∼ π(· | o , M ), (9)
+t+1 t t t t t t t
+Under world-level shift, the goal is not only to learn a fixed policy, but to learn an up-
+date mechanism with low post-shift regret across environments. A natural objective is
+max E [J (π, L; K)] , where J (π, L; K) is the return after K adaptation steps via
+π,L E∼p(E) E E
+L in environment E. This objective highlights the limitation of fixed-environment task scaling. For
+a policy π and update rule L, let V K (E) = E [J(E, x; π, L; K)]. Task scaling around E
+π,L x∼p(x|E) 0
+optimizes V K (E ), whereas environment scaling optimizes J (π, L) = E [V K (E)]. The
+π,L 0 env E∼p(E) π,L
+signed gap can cancel across environments, so we measure rule-shift mismatch by
+∆ shift (π, L; E 0 ) = E E∼p(E) (cid:2)(cid:12) (cid:12)V π K ,L (E) − V π K ,L (E 0 ) (cid:12) (cid:12) (cid:3) .
+When p(E) includes distinct environments that affect return, this mismatch can be nonzero. Thus,
+scaling tasks inside E alone does not generally optimize cross-environment adaptation. Environment
+0
+scaling addresses this gap with executable rule-set shifts.
+5 Alternative Views
+A plausible alternative is that the limiting factor is not the scale of p(E), but the quality of the
+environments and measurements we already have. Many successful suites are the product of careful
+human design, where progress comes from well-specified tasks, reliable signals, and strong instru-
+mentation rather than from automated generation. From this perspective, effort is better spent on
+improving validity, reproducibility, and diagnosis of existing environments, since these properties
+directly determine whether evaluation is trustworthy and whether learning signals are stable. We agree
+that expert curation is often the fastest route to high-quality testbeds, and view scalable environment
+mechanisms as complementary: they matter primarily when we need low-marginal-cost expansion
+with controlled, reproducible rule shifts for systematic stress testing and measurement [15, 40].
+Even if scale is needed, another view is that scaling goals within a fixed world may deliver most
+practical benefit. When deployment follows a stable interaction contract, just expanding p(x | E) can
+yield large gains by broadening goals, constraints, and difficulty. This matches the intuition that many
+agents do not need to generalize across arbitrary worlds, and that domain specialization can be both
+sufficient and more aligned with product needs and evaluation simplicity [19, 27, 35]. We largely
+agree in fixed-domain settings. Our claim is narrower: when the target capability includes adaptation
+under rule-set shift, or when studying learning mechanisms that generalize beyond a single world,
+environment scaling becomes uniquely diagnostic and trainable.
+A further alternative emphasizes grounding in real platforms and interaction data, arguing that
+synthetic environments risk overfitting to suite-specific artifacts and may not transfer. In this view,
+the most valuable experience comes from in-the-wild interfaces, observations, and signals, and
+scalable environments should mainly serve as scaffolds for collecting or structuring such data rather
+than as the primary object to scale. We see this as compatible with our position. Programmatic
+generators provide controllable and verifiable rule scaffolds, while learned world models and content
+generation can enrich interaction experience at scale, including by embedding model calls inside
+executable scaffolds [2, 7]. Even if the bottleneck lies in agent-side adaptation and learning machinery,
+developing and validating such mechanisms still benefits from repeated, controlled rule-set variation
+that uncontrolled streams rarely provide [13, 28, 29].
+6 Conclusion
+We argued that scaling agents toward generalization requires scaling environments, not only data,
+trajectories, or within-world tasks. By defining an environment as an executable rule set and separating
+trajectory scaling, task scaling, and environment scaling by their deliverables and rule changes, we
+clarify common confusions and provide practical criteria for classification and reporting. We further
+outlined two complementary paths for expanding environment distributions, programmatic generators,
+and generative world models, and proposed a suite-level checklist of executability, signals, coverage,
+complexity, and efficiency to make progress comparable. We hope this perspective helps re-center
+the field on scalable, controllable, and verifiable environments as a foundation for building agents
+that adapt under changing rules, interfaces, and feedback.
+9
+
+
+===== Page 10 =====
+
+References
+[1] Ahmed Awadallah, Yash Lara, Raghav Magazine, Hussein Mozannar, Akshay Nambi, Yash
+Pandya, Aravind Rajeswaran, Corby Rosset, Alexey Taymanov, Vibhav Vineet, et al. Fara-7b:
+An efficient agentic model for computer use. arXiv preprint arXiv:2511.19663, 2025.
+[2] Philip J. Ball, Jakob Bauer, Frank Belletti, Bethanie Brownfield, Ariel Ephrat, Shlomi Fruchter,
+Agrim Gupta, Kristian Holsheimer, Aleksander Holynski, Jiri Hron, Christos Kaplanis, Marjorie
+Limont, Matt McGill, Yanko Oliveira, Jack Parker-Holder, Frank Perbet, Guy Scully, Jeremy
+Shar, Stephen Spencer, Omer Tov, Ruben Villegas, Emma Wang, Jessica Yung, Cip Baetu,
+Jordi Berbel, David Bridson, Jake Bruce, Gavin Buttimore, Sarah Chakera, Bilva Chandra, Paul
+Collins, Alex Cullum, Bogdan Damoc, Vibha Dasagi, Maxime Gazeau, Charles Gbadamosi,
+Woohyun Han, Ed Hirst, Ashyana Kachra, Lucie Kerley, Kristian Kjems, Eva Knoepfel, Vika
+Koriakin, Jessica Lo, Cong Lu, Zeb Mehring, Alex Moufarek, Henna Nandwani, Valeria
+Oliveira, Fabio Pardo, Jane Park, Andrew Pierson, Ben Poole, Helen Ran, Tim Salimans,
+Manuel Sanchez, Igor Saprykin, Amy Shen, Sailesh Sidhwani, Duncan Smith, Joe Stanton,
+Hamish Tomlinson, Dimple Vijaykumar, Luyu Wang, Piers Wingfield, Nat Wong, Keyang Xu,
+Christopher Yew, Nick Young, Vadim Zubov, Douglas Eck, Dumitru Erhan, Koray Kavukcuoglu,
+Demis Hassabis, Zoubin Gharamani, Raia Hadsell, Aäron van den Oord, Inbar Mosseri, Adrian
+Bolton, Satinder Singh, and Tim Rocktäschel. Genie 3: A new frontier for world models. 2025.
+[3] Adrian Bolton, Alexander Lerchner, Alexandra Cordell, Alexandre Moufarek, Andrew Bolt,
+Andrew Lampinen, Anna Mitenkova, Arne Olav Hallingstad, Bojan Vujatovic, Bonnie Li, et al.
+Sima 2: A generalist embodied agent for virtual worlds. arXiv preprint arXiv:2512.04797,
+2025.
+[4] Zhaorun Chen, Zhuokai Zhao, Kai Zhang, Bo Liu, Qi Qi, Yifan Wu, Tarun Kalluri, Sara Cao,
+Yuanhao Xiong, Haibo Tong, et al. Scaling agent learning via experience synthesis. arXiv
+preprint arXiv:2511.03773, 2025.
+[5] Mingyi Deng, Lijun Huang, Yani Fan, Jiayi Zhang, Fashen Ren, Jinyi Bai, Fuzhen Yang, Dayi
+Miao, Zhaoyang Yu, Yifan Wu, et al. Interactcomp: Evaluating search agents with ambiguous
+queries. arXiv preprint arXiv:2510.24668, 2025.
+[6] Guanting Dong, Junting Lu, Junjie Huang, Wanjun Zhong, Longxiang Liu, Shijue Huang,
+Zhenyu Li, Yang Zhao, Xiaoshuai Song, Xiaoxi Li, et al. Agent-world: Scaling real-world
+environment synthesis for evolving general agent intelligence. arXiv preprint arXiv:2604.18292,
+2026.
+[7] Jichen Feng, Yifan Zhang, Chenggong Zhang, Yifu Lu, Shilong Liu, and Mengdi Wang. Web
+world models. arXiv preprint arXiv:2512.23676, 2025.
+[8] Romain Froger, Pierre Andrews, Matteo Bettini, Amar Budhiraja, Ricardo Silveira Cabral,
+Virginie Do, Emilien Garreau, Jean-Baptiste Gaya, Hugo Laurençon, Maxime Lecanu, et al.
+Are: Scaling up agent environments and evaluations. arXiv preprint arXiv:2509.17158, 2025.
+[9] Daniel Furelos-Blanco, Charles Pert, Frederik Kelbel, Alex F Spies, Alessandra Russo, and
+Michael Dennis. Beyond fixed tasks: Unsupervised environment design for task-level pairs.
+arXiv preprint arXiv:2511.12706, 2025.
+[10] Huan-ang Gao, Jiayi Geng, Wenyue Hua, Mengkang Hu, Xinzhe Juan, Hongzhang Liu, Shilong
+Liu, Jiahao Qiu, Xuan Qi, Yiran Wu, et al. A survey of self-evolving agents: On path to artificial
+super intelligence. arXiv preprint arXiv:2507.21046, 2025.
+[11] Jiacheng Guo, Ling Yang, Peter Chen, Qixin Xiao, Yinjie Wang, Xinzhe Juan, Jiahao Qiu,
+Ke Shen, and Mengdi Wang. Genenv: Difficulty-aligned co-evolution between llm agents and
+environment simulators. arXiv preprint arXiv:2512.19682, 2025.
+[12] Yanheng He, Jiahe Jin, and Pengfei Liu. Efficient agent training for computer use. arXiv
+preprint arXiv:2505.13909, 2025.
+10
+
+
+===== Page 11 =====
+
+[13] Sirui Hong, Yizhang Lin, Bang Liu, Bangbang Liu, Binhao Wu, Ceyao Zhang, Danyang Li,
+Jiaqi Chen, Jiayi Zhang, Jinlin Wang, Li Zhang, Lingyao Zhang, Min Yang, Mingchen Zhuge,
+Taicheng Guo, Tuo Zhou, Wei Tao, Robert Tang, Xiangtao Lu, Xiawu Zheng, Xinbing Liang,
+Yaying Fei, Yuheng Cheng, Yongxin Ni, Zhibin Gou, Zongze Xu, Yuyu Luo, and Chenglin
+Wu. Data interpreter: An LLM agent for data science. In ACL (Findings), pages 19796–19821.
+Association for Computational Linguistics, 2025.
+[14] Mengkang Hu, Pu Zhao, Can Xu, Qingfeng Sun, Jian-Guang Lou, Qingwei Lin, Ping Luo,
+and Saravan Rajmohan. Agentgen: Enhancing planning abilities for large language model
+based agent via environment and task generation. In Proceedings of the 31st ACM SIGKDD
+Conference on Knowledge Discovery and Data Mining V. 1, pages 496–507, 2025.
+[15] Yuchen Huang, Sijia Li, Minghao Liu, Wei Liu, Shijue Huang, Zhiyuan Fan, Hou Pong Chan,
+and Yi R Fung. Environment scaling for interactive agentic experience collection: A survey.
+arXiv preprint arXiv:2511.09586, 2025.
+[16] Emily Jin, Jiaheng Hu, Zhuoyi Huang, Ruohan Zhang, Jiajun Wu, Li Fei-Fei, and Roberto
+Martín-Martín. Mini-behavior: A procedurally generated benchmark for long-horizon decision-
+making in embodied ai. arXiv preprint arXiv:2310.01824, 2023.
+[17] Boyan Li, Yuyu Luo, Chengliang Chai, Guoliang Li, and Nan Tang. The dawn of natural
+language to SQL: are we fully ready? [experiment, analysis & benchmark ]. Proc. VLDB
+Endow., 17(11):3318–3331, 2024.
+[18] Boyan Li, Jiayi Zhang, Ju Fan, Yanwei Xu, Chong Chen, Nan Tang, and Yuyu Luo. Alpha-sql:
+Zero-shot text-to-sql using monte carlo tree search. In ICML. OpenReview.net, 2025.
+[19] Kuan Li, Zhongwang Zhang, Huifeng Yin, Liwen Zhang, Litu Ou, Jialong Wu, Wenbiao Yin,
+Baixuan Li, Zhengwei Tao, Xinyu Wang, et al. Websailor: Navigating super-human reasoning
+for web agent. arXiv preprint arXiv:2507.02592, 2025.
+[20] Xiang Lisa Li, Farzaan Kaiyom, Evan Zheran Liu, Yifan Mai, Percy Liang, and Tatsunori
+Hashimoto. Autobencher: Towards declarative benchmark construction. arXiv preprint
+arXiv:2407.08351, 2024.
+[21] Yuetai Li, Huseyin A Inan, Xiang Yue, Wei-Ning Chen, Lukas Wutschitz, Janardhan Kulka-
+rni, Radha Poovendran, Robert Sim, and Saravan Rajmohan. Simulating environments with
+reasoning models for agent training. arXiv preprint arXiv:2511.01824, 2025.
+[22] Xiaotian Lin, Yanlin Qi, Yizhang Zhu, Themis Palpanas, Chengliang Chai, Nan Tang, and Yuyu
+Luo. LEAD: iterative data selection for efficient LLM instruction tuning. CoRR, abs/2505.07437,
+2025.
+[23] Bang Liu, Xinfeng Li, Jiayi Zhang, Jinlin Wang, Tanjin He, Sirui Hong, Hongzhang Liu,
+Shaokun Zhang, Kaitao Song, Kunlun Zhu, et al. Advances and challenges in foundation agents:
+From brain-inspired intelligence to evolutionary, collaborative, and safe systems. arXiv preprint
+arXiv:2504.01990, 2025.
+[24] Loïc Magne, Anas Awadalla, Guanzhi Wang, Yinzhen Xu, Joshua Belofsky, Fengyuan Hu,
+Joohwan Kim, Ludwig Schmidt, Georgia Gkioxari, Jan Kautz, et al. Nitrogen: An open
+foundation model for generalist gaming agents. arXiv preprint arXiv:2601.02427, 2026.
+[25] Jonathan Richens, Tom Everitt, and David Abel. General agents need world models. In
+Forty-second International Conference on Machine Learning, 2025.
+[26] Jianhao Ruan, Zhihao Xu, Yiran Peng, Zhaoyang Yu, Xinbing Liang, Jinyu Xiang, Bang Liu,
+Chenglin Wu, Yuyu Luo, and Jiayi Zhang. Aorchestra: Automating sub-agent creation for
+agentic orchestration. arXiv preprint arXiv:2602.03786, 2026.
+[27] Dingfeng Shi, Jingyi Cao, Qianben Chen, Weichen Sun, Weizhen Li, Hongxuan Lu, Fangchen
+Dong, Tianrui Qin, King Zhu, Minghao Liu, et al. Taskcraft: Automated generation of agentic
+tasks. arXiv preprint arXiv:2506.10055, 2025.
+[28] David Silver and Richard S Sutton. Welcome to the era of experience. 2025.
+11
+
+
+===== Page 12 =====
+
+[29] Xiaoshuai Song, Haofei Chang, Guanting Dong, Yutao Zhu, Zhicheng Dou, and Ji-Rong Wen.
+Envscaler: Scaling tool-interactive environments for llm agent via programmatic synthesis.
+arXiv preprint arXiv:2601.05808, 2026.
+[30] Michael Sullivan, Mareike Hartmann, and Alexander Koller. Procedural environment generation
+for tool-use agents. arXiv preprint arXiv:2506.11045, 2025.
+[31] Vivek Verma, David Huang, William Chen, Dan Klein, and Nicholas Tomlin. Measuring general
+intelligence with generated games. arXiv preprint arXiv:2505.07215, 2025.
+[32] Yufei Wang, Zhou Xian, Feng Chen, Tsun-Hsuan Wang, Yian Wang, Katerina Fragkiadaki,
+Zackory Erickson, David Held, and Chuang Gan. Robogen: Towards unleashing infinite data
+for automated robot learning via generative simulation. arXiv preprint arXiv:2311.01455, 2023.
+[33] Yifan Wu, Yiran Peng, Yiyu Chen, Jianhao Ruan, Zijie Zhuang, Cheng Yang, Jiayi Zhang, Man
+Chen, Yenchi Tseng, Zhaoyang Yu, et al. Autowebworld: Synthesizing infinite verifiable web
+environments via finite state machines. arXiv preprint arXiv:2602.14296, 2026.
+[34] Jinyu Xiang, Jiayi Zhang, Zhaoyang Yu, Fengwei Teng, Jinhao Tu, Xinbing Liang, Sirui
+Hong, Chenglin Wu, and Yuyu Luo. Self-supervised prompt optimization. arXiv preprint
+arXiv:2502.06855, 2025.
+[35] Jingxu Xie, Dylan Xu, Xuandong Zhao, and Dawn Song. Agentsynth: Scalable task generation
+for generalist computer-use agents. arXiv preprint arXiv:2506.14205, 2025.
+[36] Zhihao Xu, Rumei Li, Jiahuan Li, Rongxiang Weng, Jingang Wang, Xunliang Cai, and Xiting
+Wang. Unlocking implicit experience: Synthesizing tool-use trajectories from text, 2026. URL
+https://arxiv.org/abs/2601.10355.
+[37] Lance Ying, Katherine M Collins, Prafull Sharma, Cedric Colas, Kaiya Ivy Zhao, Adrian Weller,
+Zenna Tavares, Phillip Isola, Samuel J Gershman, Jacob D Andreas, et al. Assessing adaptive
+world models in machines with novel games. arXiv preprint arXiv:2507.12821, 2025.
+[38] Guibin Zhang, Haotian Ren, Chong Zhan, Zhenhong Zhou, Junhao Wang, He Zhu, Wangchun-
+shu Zhou, and Shuicheng Yan. Memevolve: Meta-evolution of agent memory systems. arXiv
+preprint arXiv:2512.18746, 2025.
+[39] Jiayi Zhang, Jinyu Xiang, Zhaoyang Yu, Fengwei Teng, Xionghui Chen, Jiaqi Chen, Mingchen
+Zhuge, Xin Cheng, Sirui Hong, Jinlin Wang, et al. Aflow: Automating agentic workflow
+generation. arXiv preprint arXiv:2410.10762, 2024.
+[40] Jiayi Zhang, Yiran Peng, Fanqi Kong, Cheng Yang, Yifan Wu, Zhaoyang Yu, Jinyu Xiang, Jian-
+hao Ruan, Jinlin Wang, Maojia Song, et al. Autoenv: Automated environments for measuring
+cross-environment agent learning. arXiv preprint arXiv:2511.19304, 2025.
+[41] Jiayi Zhang, Yongfeng Gu, Jianhao Ruan, Maojia Song, Yiran Peng, Zhiguang Han, Jinyu
+Xiang, Zhitao Wang, Caiyin Yang, Yixi Ouyang, et al. Harnessing agentic evolution. arXiv
+preprint arXiv:2605.13821, 2026.
+[42] Ziyun Zhang, Zezhou Wang, Xiaoyi Zhang, Zongyu Guo, Jiahao Li, Bin Li, and Yan Lu.
+Infiniteweb: Scalable web environment synthesis for gui agent training. arXiv preprint
+arXiv:2601.04126, 2026.
+[43] Yizhang Zhu, Liangwei Wang, Chenyu Yang, Xiaotian Lin, Boyan Li, Wei Zhou, Xinyu Liu,
+Zhangyang Peng, Tianqi Luo, Yu Li, Chengliang Chai, Chong Chen, Shimin Di, Ju Fan, Ji Sun,
+Nan Tang, Fugee Tsung, Jiannan Wang, Chenglin Wu, Yanwei Xu, Shaolei Zhang, Yong Zhang,
+Xuanhe Zhou, Guoliang Li, and Yuyu Luo. A survey of data agents: Emerging paradigm or
+overstated hype? CoRR, abs/2510.23587, 2025.
+12
+
+
+===== Page 13 =====
+
+A Appendix
+Table 1: Suite-level reporting statistics for representative scalable environment suites. We
+summarize validity and reproducibility (Executable, Consistency), interface footprint (#Actions),
+signal and observation types (Reward, Observation), LLM-in-Env usage, and implementation footprint
+(Language and average lines of code, LoC). •/◦ denote yes/no for binary properties (Executable,
+Consistency, LLM). “–” indicates statistics that are not applicable or not reported in the original suite
+description. LoC is reported as a coarse engineering footprint and should not be interpreted as a
+scientific complexity measure.
+Method Executable Consistency #Actions Reward Observation LLM Language LoC
+GG-Bench • • – Binary Text ◦ Python 126.6
+EnvScaler • • 18.6 Binary Text ◦ Python 862.8
+AutoEnv • • 6.1 Binary & Dense Text+2D+3D ◦ Python 973.1
+Web World Model • • – None Text • HTML/JS 4556.6
+Genie3 • ◦ – None 3D – – –
+Table 2: Scaling Methods Comparison. We categorize existing methods by their scaling level:
+Trajectory (Traj.), Task, or Environment (Env.). Scaling Level is multi-select as some methods scale
+multiple levels simultaneously. Scaling Objects refers to the primary artifacts being expanded. Target
+Capability indicates the agent capability that each method aims to improve.
+Scaling Level
+Method Scaling Objects
+Traj. Task Env.
+Simulating Env [21] • ◦ ◦ Simulated feedback
+DreamGym [4] • • ◦ Curriculum tasks
+Fara-7B [1] • • ◦ Verified traces
+Unlocking Implicit [36] • ◦ ◦ Tool definitions
+AutoBencher [20] ◦ • ◦ Evaluation instances
+Beyond Fixed Tasks [9] ◦ • ◦ Goal specifications
+TaskCraft [27] • • ◦ Multi-hop tasks
+Procedural Env Gen [30] ◦ • ◦ Tool configurations
+Mini-BEHAVIOR [16] ◦ • ◦ Activity compositions
+Infinite Web [42] • • ◦ Web pages
+InteractComp [5] ◦ • ◦ Ambiguous queries
+AgentSynth [35] • • ◦ GUI tasks
+AgentGen [14] • • • Env-task pairs
+EnvScaler [29] • • • Tool interfaces
+AutoEnv [40] • • • Rule distributions
+Agent-World [6] • • • Synthesized environments
+AutoWebWorld [33] • • • Web FSMs
+Web World Models [7] ◦ ◦ • World states
+Genie 3 [2] ◦ ◦ • Interactive worlds
+ARE [8] • • • Env abstractions
+RoboGen [32] • • • Scenes, supervisions
+13

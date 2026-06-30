@@ -1,0 +1,11 @@
+Security scan notes, generated 2026-06-30:
+
+- No ~/.codex/auth.json was included.
+- No ~/.codex/*.sqlite* state databases were included.
+- No ~/.codex/history.jsonl or session_index.jsonl was included.
+- No ~/.codex/sessions/ or archived_sessions/ directory was included.
+- No .git/ or .DS_Store files were included from the paper workspace.
+- Broad token-keyword scans hit only bundled/vendor documentation examples and expected source code references.
+- Narrow user-content scan produced two non-secret matches:
+  - paper_workspace/paper-notes/simworld/paper.txt: false positive inside normal paper text containing "task-..."
+  - codex_home/skills/.system/skill-installer/scripts/github_utils.py: reads GITHUB_TOKEN/GH_TOKEN environment variable names, not secret values

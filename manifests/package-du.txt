@@ -1,0 +1,6 @@
+4.0K	.gitignore
+4.0K	README.md
+ 25M	codex_home
+8.0K	manifests
+169M	paper_workspace
+4.0K	restore.sh

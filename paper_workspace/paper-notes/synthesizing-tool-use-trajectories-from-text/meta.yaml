@@ -1,0 +1,22 @@
+title: "Unlocking Implicit Experience: Synthesizing Tool-Use Trajectories from Text"
+authors:
+  - "Zhihao Xu"
+  - "Rumei Li"
+  - "Jiahuan Li"
+  - "Rongxiang Weng"
+  - "Jingang Wang"
+  - "Xunliang Cai"
+  - "Xiting Wang"
+venue: "arXiv"
+year: 2026
+url: "https://arxiv.org/pdf/2601.10355"
+arxiv: "2601.10355"
+tags:
+  - "tool-use-agent"
+  - "trajectory-synthesis"
+  - "text-to-trajectory"
+  - "implicit-experience"
+  - "sft"
+status: "已复核"
+created: "2026-06-27"
+updated: "2026-06-27"

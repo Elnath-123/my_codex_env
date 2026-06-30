@@ -1,0 +1,6 @@
+interface:
+  display_name: "AI 论文阅读器"
+  short_description: "精读、调研、归类并检索 AI 论文"
+  default_prompt: "使用 $ai-paper-reader 精读这篇论文，讲清楚背景、方法、实验，并登记到可检索的文献库。"
+policy:
+  allow_implicit_invocation: true

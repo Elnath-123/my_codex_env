@@ -1,0 +1,2144 @@
+
+
+--- PAGE 1 ---
+From Word to World: Can Large Language
+Models be Implicit Text-based World Models?
+Yixia Li1,2, Hongru Wang3,B , Jiahao Qiu4, Zhenfei Yin5, Dongdong Zhang2, Cheng Qian6, Zeping Li7, Pony
+Ma8, Guanhua Chen1,B , Heng Ji6
+1Southern University of Science and Technology2Microsoft Research3University of Edinburgh4Princeton University
+5Oxford University6University of Illinois Urbana-Champaign7Fudan University8Mind Lab BCorresponding Authors
+Code: https://github.com/X1AOX1A/Word2World
+Agentic reinforcement learning increasingly relies on experience-driven scaling, yet real-world environ-
+ments remain non-adaptive, limited in coverage, and difficult to scale. World models offer a potential
+way to improve learning efficiency through simulated experience, but it remains unclear whether large
+language models can reliably serve this role and under what conditions they meaningfully benefit agents.
+We study these questions in text-based environments, which provide a controlled setting to reinterpret
+language modeling as next-state prediction under interaction. We introduce a three-level framework
+for evaluating LLM-based world models: (i) fidelity and consistency, (ii) scalability and robustness,
+and (iii) agent utility. Across five representative environments, we find that sufficiently trained world
+models maintain coherent latent state, scale predictably with data and model size, and improve agent
+performance via action verification, synthetic trajectory generation, and warm-starting reinforcement
+learning. Meanwhile, these gains depend critically on behavioral coverage and environment complexity,
+delineating clear boundry on when world modeling effectively supports agent learning.
+Figure 1| LLMsastext-basedworldmodelsforagentlearning.(A) We formulate world modeling as
+next-state prediction under a fixed text-based interaction protocol. (B) Assess world-model capability
+along three axes: fidelity/consistency, scalability/robustness, and agent utility. (C) World model
+exhibits high fidelity and consistency in both single-step predictions and long-horizon rollouts. (D)
+Performance scales predictably with increased training data across text environments. (E) Faithful
+world models enhance agents via verification, synthetic data generation, and improved reinforcement
+learning through stronger initialization.
+arXiv:2512.18832v2  [cs.CL]  5 Mar 2026
+
+
+--- PAGE 2 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+1. Introduction
+Recent progress in agentic reinforcement learning (RL) increasingly hinges onexperience-driven
+scaling: as agents improve, further gains demand larger, more diverse, and more challenging
+environments (Tong et al., 2025; Zeng et al., 2025; Zhang et al., 2025a). Unlike static pretraining
+corpora, however, experience must be collected through interaction. As agents scale, this reliance
+exposes a fundamentalexperience bottleneck: realistic environments are non-adaptive, difficult to
+scale, and limited in coverage, which become key limiting factors for progress in agentic RL (Guo
+et al., 2025; Jiang et al., 2025; Wei et al., 2025).
+A key lever for alleviating this bottleneck is world modeling (Hafner et al., 2024, 2025; Hu et al.,
+2025a; Zhao et al., 2025). Effective learning from interaction requires agents to maintain internal
+models of the environment that track latent state, predict action outcomes, and learning beyond
+immediate observations. By internalizing environment dynamics and enabling learning from imagined
+interaction, world models help close the interaction loop and enable more efficient and effective learn-
+ing. Meanwhile, LLM trained at massive scale via next-token prediction, exhibit strong generalization
+and encode rich world knowledge (Grattafiori et al., 2024; Hu et al., 2025b; Qwen et al., 2025). This
+naturally raises the question:
+Can large language models serve as effective world models,
+thereby improving agents to learn from experience?
+While prior work has explored LLMs as simulators, experience generators, or planning interfaces
+(Chen et al., 2025; Gu et al., 2025; He et al., 2025; Li et al., 2025b; Wang et al., 2025; Wu et al.,
+2025), it remains unclearhowto learn a world model andwhenit is reliable enough to improve
+downstream agents. A useful world model must go beyond locally plausible text, maintaining coherent
+state over time, remaining robust to distribution shift, and providing measurable utility. To address
+these questions in a controlled setting, we focus ontext-based environmentsas a unifying interface
+between language modeling and world modeling. This abstraction preserves core challenges of
+agentic-environment interaction while reframing the objective fromnext-token predictiontonext-state
+predictionunder a fixed interaction protocol.
+Through this lens, we formalize a three-level framework for characterizing world modeling capabilities
+in agent learning.
+• Fidelity and Consistency:Examine whether a world model maintains coherent latent states
+over short and long horizons, forming the foundation for reliable world modeling.
+• Scalability and Robustness:Characterize how world modeling capabilities scale and generalize
+under varying conditions, providing practical guidance for world model development.
+• Agent Utility:Evaluate whether high-fidelity world models translate into measurable improve-
+ments for downstream agents.
+Studyingfiverepresentativetext-basedenvironments, ouranalysisyieldsthreemainfindings: (i)LLMs
+can function as reliable world models: they exhibit internal latent dynamics that support in-context
+world modeling, and supervised fine-tuning substantially improves short-term predictive fidelity and
+enables consistent long-horizon rollouts in well-structured domains. (ii) The development of reliable
+world models requires systematic scaling of model capacity and data volume with environment
+complexity, and maintaining robustness to distribution shift through broad behavioral coverage and
+diverse environment exposure. (iii) Fidelity world models provide practical benefits to agents by
+enabling verification of high-stakes actions to prevent irreversible failures, and by generating synthetic
+trajectories and warm-starting reinforcement learning to improve learning efficiency and effectiveness.
+2
+
+
+--- PAGE 3 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Taken together, these findings illuminate both the promise and the limits of LLM-based world models
+in text environments. From words to worlds, from next-token to next-state prediction, we provide an
+empirical foundation for treating LLMs as general-purpose world models for agentic learning and
+chart a path toward domains beyond text.
+2. Related Works
+Large language models have recently been explored as world models across a variety of text-based
+and structured settings. Prior efforts in world modeling largely focus on predicting environment
+dynamics through structured or discrete state representations. Patch-based approaches prompt LLMs
+to estimate state deltas in ByteSized32 (Wang et al., 2024; Yang et al., 2024), while in web navigation,
+systems such as WMA (Chae et al., 2025) and RLVR-World (Wu et al., 2025) reason over updates to the
+Accessibility Tree. Other lines of work adopt closed-form prediction schemes where the model outputs
+predefined symbolic labels or categories, including preconditions and effects in cooking environments
+(Xie et al., 2024), disaster impact ratings (Li et al., 2025a), or classifier-head predictions trained
+on LLM embeddings (Yang et al., 2025). Although these methods illustrate the utility of structured
+prediction for specific settings, they generally depend on environment-specific abstractions and a
+fixed output space tailored to particular domains. In contrast, we formulate world modeling as a
+multi-turn natural language simulation task, where the LLM generates next-state transitions in free
+text, enabling more general and compositional interaction patterns.
+Regarding model adaptation, much prior work employs zero-shot or few-shot prompting (Li et al.,
+2025a; Wang et al., 2024; Yang et al., 2024; Zuo et al., 2025) or attaches lightweight classifier heads
+for closed-form prediction (Yang et al., 2025). While such settings highlight the latent capabilities
+of LLMs, they often yield limited accuracy and constrains their applicability in downstream tasks.
+Moving beyond prompting-based adaptations, we finetune LLMs on large-scale multi-turn interaction
+trajectories to better internalize environment dynamics over extended horizons.
+Prior evaluation efforts largely center on single-step prediction accuracy in limited environments and
+domains (Chae et al., 2025; Li et al., 2025a; Wang et al., 2024; Xie et al., 2024) , and rarely examines
+long-horizon consistency or compounding errors—factors that are critical for using world models
+as reliable simulators. Consequently, it remains an open question whether LLM-based world models
+can produce coherent multi-step trajectories that are executable in real environments. To address
+this gap, we conduct a systematic evaluation across five representative environments, measuring not
+only one-step fidelity but also rollout stability, WM-to-Real transfer, and generalization across agents,
+environments, and scales.
+3. LLM as Text-based World Models
+3.1. Formalization of World Models
+We formalize the interaction between anagentand atext-based world modelas a multi-turn
+language-based decision process, where both perception and action are represented in natural
+language.
+AgentA text-based agent A operates in a ReAct style (Yao et al., 2023b), yielding a simple, unified
+interface where each step involves internal reasoning and external action. Formally, the agent is
+defined as:
+A:{𝑆 0,(𝑇 𝑖, 𝐴 𝑖, 𝑆𝑖)𝑛−1
+𝑖=1 } → (𝑇 𝑛, 𝐴 𝑛),(1)
+3
+
+
+--- PAGE 4 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+where 𝑆𝑖 denotes the textual observation (or environment response) at step𝑖, 𝑇𝑖 represents the agent’s
+internal reasoning trace, and𝐴𝑖 denotes the explicit action expressed in natural language.
+World ModelThe environment or its surrogate world modelW defines the complementary map-
+ping:
+W:{𝑆 0,(𝐴 𝑖, 𝑆′
+𝑖 )𝑛−1
+𝑖=1 , 𝐴 𝑛} → (𝑆 ′
+𝑛, 𝑅′
+𝑛),(2)
+where 𝑆′
+𝑛 denotes the next state predicted by the world model, and𝑅′
+𝑛 ∈ { 0, 1} is a binary reward
+indicating task success or termination. A value of𝑅′
+𝑛 = 1corresponds to a successful completion, while
+𝑅′
+𝑛 = 0denotes either an unfinished or failure state (e.g., triggering validation at the wrong time).
+Through these textual transitions, the world model functions as an implicitnext-state predictorof
+environment dynamics. This capability can be realized throughin-context learning, where the model
+leverages few-shot examples of state transitions in its prompt, or throughsupervised fine-tuningon
+trajectory data to learn the underlying dynamics.
+Note that in practice, text-based environments are inherently POMDPs (Partially Observable Markov
+Decision Processes): the true environment state is richer than what is described to the agent in text.
+For example, in ALFWorld a room may contain objects and spatial details that are never mentioned
+(e.g., what is inside a closed drawer), yet these hidden factors matter for predicting how the world
+evolves. Thus, although the agent only receives a partial view of the initial state𝑆0, the world model
+can be initialized with a more complete context such as full environment configurations or randomized
+setups, allowing it to better approximate the latent dynamics of the environment.
+Interactive ProcessTogether, the agent and world model form an iterative process:
+𝑆′
+𝑛, 𝑅′
+𝑛 =W  A (𝑆0,(𝑇 𝑖, 𝐴 𝑖, 𝑆′
+𝑖 )𝑛−1
+𝑖=1 )
+,(3)
+which unrolls into a multi-turn textual trajectory generated within the world model:
+𝜏wm ={𝑆 0, 𝑇1, 𝐴1, 𝑆′
+1, . . . , 𝑇𝑇 , 𝐴𝑇 , 𝑆′
+𝑇 }.(4)
+Correspondingly, the real environment produces the trajectory
+𝜏real ={𝑆 0, 𝑇1, 𝐴1, 𝑆1, . . . , 𝑇𝑇 , 𝐴𝑇 , 𝑆𝑇 },(5)
+which serves as the reference for evaluating the fidelity and consistency ofW.
+By formulating text-based environments as multi-turn interactive processes, the world model can be
+prompted with few-shot examplars or trained on real trajectories𝜏real to predict next-state transitions.
+This formulation enablesW to capture long-horizon dependencies and cumulative effects across
+interaction steps. While prior works (Wang et al., 2024; Xie et al., 2024; Yang et al., 2025) primarily
+focus on next-state prediction accuracy, we explicitly model, train and evaluate the world model’s
+long-horizon consistency, which is critical for applications such as data synthesis, test-time simulator,
+and model-based reinforcement learning.
+3.2. Text-based Environments
+To examine the range of knowledge and dynamics required for text-based world modeling in a
+broad way, we adopt five representative environments spanning both structured and open-ended
+settings. The structured environments ALFWorld (Shridhar et al., 2021), SciWorld (Wang et al.,
+4
+
+
+--- PAGE 5 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+2022), and TextWorld (Côté et al., 2018) feature bounded state spaces. They provide deterministic or
+rule-governed transitions grounded in embodied, scientific, or narrative regularities. In contrast, the
+open-endedenvironmentsWebShop(Yaoetal.,2023a)andStableToolBench(Guoetal.,2025)exhibit
+broad, compositional, and open-world dynamics, with diverse entities and flexible task formulations
+that require stronger generalization beyond fixed schemas. Table 5 in Appendix A.1 summarizes these
+environments and their key characteristics, with examples in Appendix B. Together, these settings
+provide a comprehensive and diversified testbed for evaluating language models as text-based world
+simulators.
+4. World Model Training and Evaluation
+We summarize the world model training and evaluation setup and defer full implementation details
+to Appendix A.1. Unless otherwise specified, all experiments follow the default settings described in
+this section.
+DataWe collect interaction trajectories using GPT-4o as the behavior policy. To match environment
+complexity (see Section 6.1), we gather 40K trajectories each for ALFWorld, SciWorld, and TextWorld,
+and 70K for WebShop. We retain both successful and failed episodes to broaden behavioral coverage
+for world model training.1 For StableToolBench, we use the public single-turn dataset with 160K
+samples.
+Initialization ContextFor ALFWorld and SciWorld, the world model is provided with full initial
+state descriptions (see Figures 8 and 9 in Appendix A.4). In contrast, TextWorld does not expose
+completeinitialstates, andWebShop/StableToolBenchareinherentlypartiallyobservable. Thissetting
+places greater demands on history-based state tracking and prior knowledge to infer unobserved
+state variables.
+Finetuning ModelsWe use Qwen2.5-7B (base) and Llama-3.1-8B (base) as backbone models for
+text-based world modeling. A comparison across different model sizes is provided in Section 6.2.
+TrainingEach trajectory is formatted as a multi-turn dialogue of alternating agent actions and
+environment responses (see Eq. 5). During supervised fine-tuning, the world model predicts the next
+environment response conditioned on the dialogue history and the current action.
+MetricsWe evaluate world models along two dimensions: one-step prediction fidelity and multi-step
+rollout consistency.Fidelity.We compute exact-match (EM) accuracy by conditioning on a real
+trajectory prefix{𝑆0,(𝐴 𝑖, 𝑆𝑖)𝑛−1
+𝑖=1 , 𝐴 𝑛} and predicting the next state and reward(𝑆′
+𝑛, 𝑅′
+𝑛). A prediction
+is correct if(𝑆′
+𝑛, 𝑅′
+𝑛) matches the ground-truth(𝑆𝑛, 𝑅𝑛). For TextWorld, EM is a conservative lower
+bound since multiple surface forms can describe the same underlying state. For StableToolBench,
+whose outputs are highly open-ended, we additionally report word-level F1.Consistency.We report:
+(1)Real: success rate in the real environment; (2)WM: success rate inside the world model; (3)
+W2R: success rate when replaying WM actions in the real environment; and (4)Consistency Ratio:
+CR=W2R/Real , where higher values indicate better long-horizon transfer (CR may exceed 1 when
+world model rollouts are more successful than real world).
+1The success/failure mixture is induced by GPT-4o’s native success rate without additional filtering.
+5
+
+
+--- PAGE 6 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Environment AW SW TW WS STB STB F1
+Zero-shot
+GPT-4o-mini 45.20 40.68 0.36 56.59 0.00 13.94
+GPT-4o 44.45 45.78 7.86 58.20 0.00 11.88
+GPT-4-turbo 42.64 34.14 0.00 52.45 0.00 12.64
+GPT-4.1 43.56 35.65 0.00 58.07 0.00 12.83
+GPT-5 35.09 13.06 9.20 46.12 0.00 8.02
+Gemini-2.5-flash 50.00 44.81 3.51 57.64 0.00 8.74
+Claude-sonnet-4.5 64.73 56.83 17.70 58.80 0.00 11.36
+Few-shot (3 shot)
+GPT-4o-mini 63.79 56.26 11.43 61.93 0.00 13.44
+GPT-4o 56.88 48.98 14.11 64.62 0.00 11.08
+GPT-4-turbo 62.56 50.08 11.66 62.76 0.00 10.72
+GPT-4.1 63.37 51.56 13.39 64.23 0.00 10.33
+GPT-5 67.13 49.44 44.27 65.90 0.00 6.28
+Gemini-2.5-flash 61.85 61.20 40.35 66.09 0.00 8.47
+Claude-sonnet-4.5 77.04 73.08 49.12 56.65 0.00 13.11
+SFT
+Qwen2.5-7B 99.87 98.60 70.60 79.05 48.90 79.15
+Llama3.1-8B 99.71 98.64 70.45 77.24 49.25 78.97
+Table 1| Next-state prediction EM accuracy (%) of prompt-based and finetuned models across five
+environments. AW, SW, TW, WS and STB denote ALFWorld, SciWorld, TextWorld, WebShop and
+StableToolBench, respectively. STBF1 denotes the word-level F1 score for StableToolBench, given its
+open-ended output space.
+5. Fidelity & Consistency
+5.1. Next-state Prediction Fidelity
+Table 1 demonstrates that pretrained LLMs exhibit meaningful in-context world modeling ability.
+Models such as Gemini-2.5-flash and Claude-sonnet-4.5 achieve strong next-state prediction in
+structured environments like ALFWorld and SciWorld, where a handful of demonstrations provides
+substantial improvements (e.g., Claude rises from 56.83 to 73.08 accuracy on SciWorld with only
+three examples). This suggests that contemporary LLMs encode latent knowledge of environment
+dynamics and can rapidly adapt their transition rules with minimal supervision. However, these
+capabilities do not fully transfer to open-ended settings such as WebShop, where few-shot prompting
+plateaus around mid-50s, indicating that implicit world knowledge alone is insufficient for generating
+unconstrained, context-dependent state updates.
+Supervised fine-tuning yields substantial improvements. Open-source models trained directly on
+transition trajectories achieve 99%/98% accuracy on ALFWorld and SciWorld and reach 49% F1
+on StableToolBench. These results indicate that robust world modeling requires dynamics-aligned
+training: prompting alone cannot capture the full diversity of transition patterns, whereas supervised
+fine-tuning enables even relatively small models to internalize them effectively.
+Findings 1: [Short-term Fidelity]LLMs exhibit internal latent dynamics that support in-context
+world modeling, while high-fidelity transition modeling depends on dynamics-aligned fine-tuning.
+6
+
+
+--- PAGE 7 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Agent ALFWorld SciWorld TextWorld WebShop
+Real WM W2R CR Real WM W2R CR Real WM W2R CR Real WM W2R CR
+Qwen2.5-7B WorldModel
+GPT-4o-mini 7.69 7.69 7.69 1.00 12.64 12.04 8.900.70 97.44 100.00 69.360.71 5.99 4.85 0.970.16
+GPT-4o 58.00 55.90 57.44 0.99 34.97 37.63 31.440.90 98.84 100.00 96.530.98 29.36 17.43 16.510.56
+GPT-4-turbo 74.21 62.56 64.620.87 36.79 50.00 36.600.99 100.00 99.42 98.840.99 17.73 14.89 11.700.66
+GPT-4.1 67.20 68.56 69.59 1.04 43.41 45.79 46.321.07 100.00 100.00 100.001.00 21.14 12.22 12.220.58
+GPT-5 91.00 84.62 86.67 0.95 68.21 64.10 61.030.89 100.00 100.00 100.001.00 51.00 33.03 31.190.61
+Gemini-2.5-flash 50.50 51.79 52.311.04 56.00 39.49 45.640.82 100.00 100.00 76.300.76 25.00 21.10 18.350.73
+Claude-sonnet-4.5 82.00 76.00 76.000.93 66.00 45.64 57.950.88 100.00 100.00 100.001.00 61.00 49.00 50.000.82
+Average61.51 58.16 59.19 0.96 45.43 42.10 41.130.91 99.47 99.92 91.580.92 30.17 21.79 20.130.67
+Llama3.1-8B WorldModel
+GPT-4o-mini 7.69 9.74 9.74 1.27 12.64 10.78 8.210.65 97.44 92.48 57.800.59 5.99 2.75 0.000.00
+GPT-4o 58.00 58.46 56.92 0.98 34.97 37.63 32.990.94 98.84 97.11 90.170.91 29.36 23.81 22.620.77
+GPT-4-turbo 74.21 67.53 67.010.90 36.79 52.31 44.101.20 100.00 97.69 93.060.93 17.73 25.47 17.921.01
+GPT-4.1 67.20 68.72 68.21 1.02 43.41 45.13 35.380.82 100.00 98.27 94.220.94 21.14 19.27 17.430.82
+GPT-5 91.00 82.56 81.54 0.90 68.21 63.07 57.440.84 100.00 98.84 94.800.95 51.00 31.19 30.280.59
+Gemini-2.5-flash 50.50 53.33 53.331.06 56.00 57.95 52.310.93 100.00 99.42 93.060.93 25.00 22.02 17.430.70
+Claude-sonnet-4.5 82.00 84.00 84.001.02 66.00 58.46 53.330.81 100.00 93.33 90.000.90 61.00 60.00 55.000.90
+Average61.51 60.62 60.11 0.98 45.43 46.48 30.520.89 99.47 96.73 87.590.88 30.17 26.36 22.950.76
+Table 2| Task success rate (%) of different agents across four environments. “Real”, “WM”, and “W2R”
+denote the success rate under real environment, world model, and world model-to-real execution.
+The last column reports the consistency ratio (CR=W2R/Real), with higher values (darker green
+color) indicating better rollout fidelity.
+5.2. Rollout Consistency
+A reliable world model requires not only high single-step prediction accuracy, but more critically,
+the ability to maintain consistency during extended interactions with agents. We examine two key
+dimensions: (1) whether small local errors compound into significant failures over long-horizon
+rollouts, and (2) whether the world model generalizes across different agent behaviors beyond its
+training distribution. Table 2 reports consistency metrics across four environments and multiple
+agents; StableToolBench is omitted due to its single-turn nature.
+Consistency Across EnvironmentsWorld models largely preserve single-step fidelity in long-
+horizon rollouts, especially in structured environments. In ALFWorld, SciWorld, and TextWorld, the
+fine-tuned Qwen2.5 world model attains high consistency ratios of 96%, 91%, and 92%, indicating
+that multi-step trajectories generated within the world model remain executable when transferred
+to the real environment. WebShop, however, exhibits lower consistency (typically below 80%),
+primarily due to its open-ended nature and diverse search results that the world model struggles to
+simulate accurately. This error can be substantially mitigated by grounding model rollouts with real
+observations. When the rollout is initialized with real search results, the consistency with GPT-4o
+agent increases dramatically from 56% to nearly 100%, demonstrating that partial real-environment
+anchoring effectively reduces simulation drift.
+Findings 2: [Long-term Consistency]World models maintain consistent long-horizon rollouts
+in well-structured domains, but tend to drift in open-ended environments due to high diversity,
+necessitating anchoring to real-world signals.
+How does behavior shift affect consistency?Beyond environment-specific factors, world model
+consistency also depends on how well agent behaviors match the training distribution. Lower-capacity
+agents such as GPT-4o-mini yield consistency ratios frequently below 70%, whereas stronger agents
+7
+
+
+--- PAGE 8 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+1 5 10 20 40
+Data Size (K)
+0
+50
+80
+90
+95
+97
+98
+99
+99.5
+99.9EM Accuracy (%)
+ALFWorld
+1 5 10 20 40
+Data Size (K)
+0
+50
+80
+90
+95
+97
+98
+99
+SciWorld
+1 5 10 20 40
+Data Size (K)
+0
+20
+30
+40
+60
+50
+70
+75
+TextWorld
+1 5 10 20 40 70
+Data Size (K)
+0
+30
+40
+50
+60
+70
+80
+WebShop
+1 1020 40 80 160
+Data Size (K)
+0
+10
+20
+30
+40
+50
+StableToolBench
+Epochs
+5
+4
+3
+2
+1
+Figure 2| Next-state prediction accuracy under varying training data sizes on Qwen2.5-7B. Structured
+settings saturate with modest data (~20K), whereas open-ended settings continue to benefit from
+larger datasets.
+Note.We apply a nonlinear y-axis transform𝑓(𝑦)= 100 − 20 log10 (max( 100 −𝑦, 0.01) + 1) to better reveal growth trends.
+1 2 3 4 5
+Epochs
+96
+97
+98
+99
+100EM Accuracy (%)
+ALFWorld
+1 2 3 4 5
+Epochs
+96.0
+96.5
+97.0
+97.5
+98.0
+98.5
+99.0
+SciWorld
+1 2 3 4 5
+Epochs
+20
+30
+40
+50
+60
+70
+80
+TextWorld
+1 2 3 4 5
+Epochs
+66
+68
+70
+72
+74
+76
+78
+80
+WebShop
+1 2 3 4 5
+Epochs
+30
+35
+40
+45
+50
+StableToolBench
+Qwen2.5
+7B
+3B
+1.5B
+0.5B
+Figure 3 | Next-state prediction accuracy on Qwen2.5 family. Smaller models (~1.5B) capture
+structured dynamics effectively, whereas more complex settings benefit markedly from increased
+model capacity.
+like GPT-4.1, GPT-5, and Claude reliably exceed 90%. This disparity stems from weaker agents
+taking actions misaligned with task objectives, causing their trajectories to drift outside the training
+distribution. In contrast, higher-capacity agents preserve goal-directed behavior that aligns with the
+expert policy (GPT-4o) used for trajectories sampling, enabling higher consistency. These results
+highlight the importance of diversifying training trajectories rather than relying solely on a single
+strong agent, as further discussed in Section 6.5.
+6. Scalability & Robustness
+6.1. Data Scaling Laws for World Models
+To investigate how world model performance scales with data, we vary training trajectories from 1K
+to 160K and evaluate single-step accuracy. As shown in Figure 2, structured environments (ALFWorld,
+SciWorld, TextWorld) improve rapidly and saturate around 20K trajectories, consistent with their
+low-entropy, rule-driven dynamics. In contrast, open-ended environments scale more gradually:
+WebShop benefits from additional data up to roughly 70K trajectories, while StableToolBench shows
+no saturation at 160K samples due to long-tail linguistic variation and highly compositional API
+behaviors. These results indicate that world modeling exhibits environment-dependent scaling:
+structured environments are highly data-efficient, whereas open-ended domains require substantially
+larger datasets.
+6.2. Model Size Effects
+We next analyze how model capacity shapes world model performance (Figure 3). Mirroring data-
+scaling trends, model size interacts strongly with environment complexity. In structured environments,
+performance saturates quickly: 1.5B models already capture core transition dynamics, with further
+8
+
+
+--- PAGE 9 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+In-Distribution OOD-Seen OOD-Unseen
+40
+50
+60Success Rate (%)
+62%
+59% 60%
+54%
+51%
+52%
+57%
+54%
+53%
+ALFWorld OOD Generalization
+Real Env Qwen2.5 W2R Llama3.1 W2R
+Figure 4 | Task success rate (%) in ALFWorld under different OOD settings. Success rate averaged
+over different agents, with full results provided in Table 10 of Appendix C. World models maintain
+strong performance even when layouts or room types change.
+scaling yielding only marginal improvements. In open-ended environments, however, capacity matters
+substantially. Smaller models struggle to represent rich linguistic variability and compositional tool
+usage, whereas larger models offer steady accuracy gains. Together with the data-scaling results,
+these findings indicate that success in open-ended world modeling requires both extensive trajectories
+and sufficient model capacity to internalize long-tailed, high-entropy dynamics.
+Findings 3: [LLMs are Scalable World Models]World modeling performance scales systematically
+with data volume, model size and environment complexity.
+6.3. Beyond Memorized Environments
+A central question in world model design is how well they generalize across unseen settings. Using
+ALFWorld as a representative case, we analyze two out-of-distribution test splits following the original
+environment settings (Shridhar et al., 2021):OOD-Seen, which keeps the room type but alters the
+layout,andOOD-Unseen,whichintroducesentirelynewroomtypesorunseenlayoutconfigurations. As
+shown in Figure 4, the world models maintain success rates closely aligned with the real environment
+across both OOD settings even when the spatial configuration shifts or novel room types appear.
+These results indicate that the LLM world model captures transferable transition dynamics rather than
+memorizing specific layouts, demonstrating strong robustness to structural variations in environment
+state space.
+6.4. Cross-Env Transfer via Joint Training
+Training world models in isolation often limits their ability to generalize beyond a single environment,
+motivating us to investigate whether jointly training on multiple environments can yield transfer-
+able gains. We therefore evaluate three mixed-training configurations: Mix3 (ALFWorld, SciWorld,
+TextWorld), Mix4 (with WebShop), and Mix5 (with StableToolBench), allocating 1K trajectories per
+environment to match the data budget of individually trained models. As shown in Figure 5, mixed
+training consistently accelerates learning and improves final accuracy, with particularly strong gains
+in TextWorld and WebShop, suggesting that the model effectively internalizes and reuses shared
+physical, procedural, and narrative dynamics across tasks. The exception is StableToolBench, whose
+schema-centric, single-turn structure is underrepresented in the mixture, causing separately trained
+model to outperform. Overall, these results show that mixed data provides stable positive gains and,
+importantly, enables practical deployments where a single world model can robustly serve multiple
+environments.
+9
+
+
+--- PAGE 10 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+1 2 3 4 5
+Epochs
+70
+80
+90
+95
+97EM Accuracy (%)
+ALFWorld
+1 2 3 4 5
+Epochs
+70
+80
+90
+95
+SciWorld
+1 2 3 4 5
+Epochs
+40
+50
+60
+65
+70
+TextWorld
+1 2 3 4 5
+Epochs
+40
+50
+60
+65
+WebShop
+1 2 3 4 5
+Epochs
+0
+2
+4
+6
+8
+10
+StableToolBench
+Num Env
+Mix5
+Mix4
+Mix3
+NoMix
+Figure 5 | Next-state prediction accuracy under mixed and separate training on Qwen2.5-7B, with
+1K samples per environment. We begin by mixing structured environments (ALFWorld, SciWorld,
+TextWorld) and then progressively incorporate open-ended environments (WebShop, StableTool-
+Bench), yielding the Mix3, Mix4, and Mix5 settings.
+Agent Single Agent TrajMix Agent TrajReal WM W2R CR WM W2R CR
+Qwen3-235B 24.00 24.00 18.00 0.75 26.00 18.000.75
+GPT-4o 34.97 32.31 26.67 0.76 32.31 26.670.76
+GPT-5 68.21 55.38 59.49 0.87 69.74 60.000.88
+Claude-sonnet-4.5 66.00 40.51 57.440.87 52.31 49.740.75
+ID Agent Average48.30 38.05 40.400.81 45.09 38.600.79
+GPT-4o-mini 12.64 5.64 6.15 0.49 13.39 10.260.81
+GPT-4-turbo 36.79 32.31 38.97 1.06 51.28 42.561.16
+GPT-4.1 43.41 28.72 36.41 0.84 52.31 36.410.84
+Gemini-2.5-flash 56.00 36.92 51.790.92 56.92 45.640.82
+OOD Agent Average37.21 25.90 33.330.83 43.48 33.720.91
+Table 3| Task success rate (%) in SciWorld under different training data compositions. “Single Agent
+Traj” uses only 4K GPT-4o trajectories for training, whereas “Mix Agent Traj” combines trajectories
+from ID agents, with 1K trajectories from each.
+6.5. Behavioral Coverage for Robust World Modeling
+As behavior shifts reduce consistency, we ask whether broader behavioral coverage improves general-
+ization. We train a world model on mixed-agent trajectories and compare it to a GPT-4o-only baseline.
+Table 3 shows marked OOD gains for weaker agents: GPT-4o-mini’s consistency ratio rises from 0.49
+to 0.81, and GPT-4-turbo also improves. This indicates that expert-only trajectories are insufficient
+under distribution shift; incorporating diverse agent behaviors is crucial for improving generalization
+and rollout stability.
+Findings 4: [World Models Learn Generalizable Dynamics]World models generalize beyond
+memorized configurations and transfer across environments and agent policies, where coverage of
+environments and diversity of agent behaviors play critical roles.
+7. Agent Utility
+7.1. Can World Models Prevent Irreversible Mistakes?
+In real-world decision-making, some actions are irreversible and costly, creating a safety bottleneck:
+a single mistaken commitment can end an episode or cause unrecoverable loss. This motivates
+using world models as arewindable imagined worldto evaluate high-stakes actions before execution.
+WebShop exemplifies this setting: once the agent checks out, the episode ends and errors cannot be
+10
+
+
+--- PAGE 11 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Agent0 2 4 10 50
+GPT-4o-mini 5.99 7.50 (+1.51) 7.55 (+1.56) 7.59 (+1.60) 7.59 (+1.60)
+GPT-4o 29.36 32.41 (+3.05) 33.94 (+4.58) 34.86 (+5.50) 36.70 (+7.34)
+GPT-4-turbo 17.73 33.33 (+15.60) 27.05 (+9.32) 29.37 (+11.64) 25.60 (+7.87)
+GPT-4.1 21.14 23.59 (+2.45) 23.59 (+2.45) 23.08 (+1.94) 25.13 (+3.99)
+GPT-5 51.00 53.27 (+2.27) 53.77 (+2.77) 53.27 (+2.77) 51.50 (+0.50)
+Gemini-2.5-flash 25.00 31.00 (+6.00) 29.50 (+4.50) 28.00 (+3.00) 27.50 (+1.50)
+Claude-sonnet-4.5 61.00 62.00 (+1.00) 65.00 (+4.00) 64.00 (+3.00) 62.00 (+1.00)
+Table 4| Task success rate (%) of different agents in WebShop with varying numbers of max pre-
+execution verification attempts using the world model. The numbers in parentheses indicate the
+improvement over the baseline without verification.
+undone. We therefore use the world model as a lightweight pre-execution verifier. Before committing
+to checkout, the agent simulates the outcome; it executes the action only when the prediction indicates
+success, otherwise it continues interacting with the environment. We vary the verification budget (0,
+2, 4, 10, 50).
+As shown in Table 4, verification improves success rates for all agents, with the largest gains for
+medium-capacity models. However, returns are not monotonic, since repeated verification changes
+the trajectory context and shifts the agent’s action distribution, inducing distribution shift that can
+weaken alignment between imagined and real outcomes. In practice, moderate budgets (e.g., 2–10
+checks) provide the best trade-off, reducing irreversible failures without destabilizing behavior.
+Findings 5: [As a Rewindable Safety Verifier]By simulating irreversible actions and gating
+execution on predicted success, world models help agents avoid costly commitments and achieve
+higher task success.
+7.2. Synthetic Data Competes with Real
+When real interaction is expensive, slow, or constrained, agents face an experience bottleneck. A
+world model can potentially alleviate this bottleneck by synthesizing trajectories that substitute for
+a portion of real experience. To examine this, we collect 1,000 successful trajectories from either
+the real environment or the world model2, and construct four SFT datasets for Qwen2.5-7B-Instruct:
+Real 1K, Syn 1K, 0.5K+0.5K, and a 1K+1K mixture, all trained under identical procedures. Figure 6
+shows that world model–generated trajectories are highly competitive with real data. In SciWorld,
+Syn 1K matches Real 1K, while the 1K+1K mixture outperforms either source alone. In WebShop,
+synthetic data remains similarly effective, and mixed regimes yield the most stable gains. Overall,
+these results suggest that synthetic experience can reduce reliance on real-environment interaction,
+providing an alternative pathway for scaling agent learning when real experience is limited.
+7.3. Early Experience for Policy Learning
+Recent work (Zhang et al., 2025b) suggests that exposing a model to environment dynamics before
+explicit policy learning can provide a useful inductive bias: anticipating consequences may reduce
+unguided exploration and stabilize early RL. To study this in our text-based decision environments,
+we compare (1) standard Agent-SFT→ RL baseline; and (2) world-model warmup pipeline (WM-SFT
+→ Agent-SFT → RL), where the agent is first exposed to environment dynamics with same objective
+2Implementation details in Appendix A.2
+11
+
+
+--- PAGE 12 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+SciWorld WebShop
+50
+60
+70Success Rate (%)
+64% 65%
+61%
+69%
+66% 67% 67% 67%
+Agent Performance (SFT)
+Real Data (1K)
+Synthetic Data (1K)
+Mixed (0.5K Real + 0.5K Syn.)
+Mixed (1K Real + 1K Syn.)
+Figure 6 | Task success rate (%) of Qwen2.5-7B-
+Instruct SFT trained agents with different data
+synthesis strategies in SciWorld and WebShop.
+0 100 200 300 400
+RL Steps
+50
+60
+70
+80
+90
+100T ask Success Rate (%)
+ALFWorld
+0 100 200 300 400 500 600
+RL Steps
+55
+60
+65
+70
+75
+80
+85
+90
+95
+100
+SciWorld
+Agent-SFT -> Agent-RL WM-SFT -> Agent-SFT -> Agent-RL
+Figure 7 | Task success rate (%) of Qwen2.5-7B-
+Instruct RL trained agents with and without early
+experience in ALFWorld and SciWorld.
+as world model training3.
+Figure 7 indicates that early experience delivers consistent gains on both ALFWorld and SciWorld.
+By exposing the agent to environment dynamics before policy learning, early experience stabilizes
+RL training, reducing failures driven by incorrect commonsense priors, and ultimately yields higher
+final success rates than the baseline. Overall, early experience provides a promising direction for
+improving learning effectiveness.
+Findings 6: [Learning from World-Model Dynamics]By providing both scalable supervision and
+early dynamics exposure, world models reduce reliance on real interaction and improve learning
+efficiency, enabling agents to learn more effectively from experience.
+8. Conclusion
+This work set out to investigate a simple yet far-reaching question: can the paradigm that enables
+large language models to model words also enable them to model worlds, and in turn support more
+effective agent learning from experience? Using text-based environments as a controlled testbed,
+we recast world modeling as multi-turn next-state prediction under interaction, and introduce a
+systematic framework for evaluating fidelity, scalability, and agent utility.
+Our results provide strong evidence that LLMs can serve as implicit text-based world models. When
+trained with dynamics-aligned supervision at sufficient scale and coverage, they maintain coherent
+latent state over extended horizons and yield tangible benefits for downstream agents, including safer
+decision making, scalable experience generation, and improved learning efficiency. At the same time,
+these gains are not universal: robustness depends critically on behavioral coverage, distributional
+alignment, and environment complexity, delineating concrete regimes in which world modeling
+meaningfully supports agent learning.
+Taken together, these findings establish an empirical foundation for treating LLMs not merely as
+sequence predictors, but as learned simulators of interactive worlds. By bridging next-token prediction
+with next-state modeling, this work points toward a unifying view of language models as world
+models for agents—and opens the door to extending these ideas beyond text to richer, multimodal,
+and embodied domains.
+3Implementation details in Appendix A.3
+12
+
+
+--- PAGE 13 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+References
+H. Chae, N. Kim, K. T. iunn Ong, M. Gwak, G. Song, J. Kim, S. Kim, D. Lee, and J. Yeo. Web agents
+with world models: Learning and leveraging environment dynamics in web navigation, 2025. URL
+https://arxiv.org/abs/2410.13232.
+Z. Chen, Z. Zhao, K. Zhang, B. Liu, Q. Qi, Y. Wu, T. Kalluri, S. Cao, Y. Xiong, H. Tong, H. Yao, H. Li,
+J. Zhu, X. Li, D. Song, B. Li, J. Weston, and D. Huynh. Scaling agent learning via experience
+synthesis, 2025. URLhttps://arxiv.org/abs/2511.03773.
+M.-A. Côté, A. Kádár, X. Yuan, B. Kybartas, T. Barnes, E. Fine, J. Moore, R. Y. Tao, M. Hausknecht,
+L. E. Asri, M. Adada, W. Tay, and A. Trischler. Textworld: A learning environment for text-based
+games.CoRR, abs/1806.11532, 2018.
+A.Grattafiori, A.Dubey, A.Jauhri, A.Pandey, A.Kadian, A.Al-Dahle, A.Letman, A.Mathur, A.Schelten,
+A. Vaughan, A. Yang, A. Fan, A. Goyal, A. Hartshorn, A. Yang, A. Mitra, A. Sravankumar, A. Korenev,
+A. Hinsvark, A. Rao, A. Zhang, A. Rodriguez, A. Gregerson, A. Spataru, B. Roziere, B. Biron, B. Tang,
+B. Chern, C. Caucheteux, C. Nayak, and C. B. et al. The llama 3 herd of models, 2024. URL
+https://arxiv.org/abs/2407.21783.
+Y. Gu, K. Zhang, Y. Ning, B. Zheng, B. Gou, T. Xue, C. Chang, S. Srivastava, Y. Xie, P. Qi, H. Sun, and
+Y. Su. Is your llm secretly a world model of the internet? model-based planning for web agents,
+2025. URLhttps://arxiv.org/abs/2411.06559.
+Z. Guo, S. Cheng, H. Wang, S. Liang, Y. Qin, P. Li, Z. Liu, M. Sun, and Y. Liu. Stabletoolbench:
+Towards stable large-scale benchmarking on tool learning of large language models, 2025. URL
+https://arxiv.org/abs/2403.07714.
+D. Hafner, J. Pasukonis, J. Ba, and T. Lillicrap. Mastering diverse domains through world models,
+2024. URLhttps://arxiv.org/abs/2301.04104.
+D. Hafner, W. Yan, and T. Lillicrap. Training agents inside of scalable world models, 2025. URL
+https://arxiv.org/abs/2509.24527.
+H. He, Y. Zhang, L. Lin, Z. Xu, and L. Pan. Pre-trained video generative models as world simulators.
+InICLR 2025 Workshop on World Models: Understanding, Modelling and Scaling, 2025. URL
+https://openreview.net/forum?id=oTYF8WUadL.
+M. Hu, T. Chen, Y. Zou, Y. Lei, Q. Chen, M. Li, Q. Liang, Y. Mu, H. Zhang, W. Shao, and P. Luo.
+Text2world: Benchmarking large language models for symbolic world model generation. InICLR
+2025 Workshop on World Models: Understanding, Modelling and Scaling, 2025a. URL https:
+//openreview.net/forum?id=dIQNOxuBay.
+Z. Hu, J. Lian, Z. Xiao, S. Zhang, T. Wang, N. J. Yuan, X. Xie, and H. Xiong. Unveiling the learning mind
+of language models: A cognitive framework and empirical study.arXiv preprint arXiv:2506.13464,
+2025b.
+D. Jiang, Y. Lu, Z. Li, Z. Lyu, P. Nie, H. Wang, A. Su, H. Chen, K. Zou, C. Du, T. Pang, and W. Chen.
+Verltool: Towards holistic agentic reinforcement learning with tool use, 2025. URLhttps://
+arxiv.org/abs/2509.01055.
+L. Li, D. Li, Z. Ou, X. Xu, J. Liu, Z. Ma, R. Yu, and M. Deng. Llms as world models: Data-driven
+and human-centered pre-event simulation for disaster impact assessment, 2025a. URLhttps:
+//arxiv.org/abs/2506.06355.
+13
+
+
+--- PAGE 14 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Y.Li, H.A.Inan, X.Yue, W.-N.Chen, L.Wutschitz, J.Kulkarni, R.Poovendran, R.Sim, andS.Rajmohan.
+Simulating environments with reasoning models for agent training, 2025b. URLhttps://arxiv.
+org/abs/2511.01824.
+Qwen, :, A. Yang, B. Yang, B. Zhang, B. Hui, B. Zheng, B. Yu, C. Li, D. Liu, F. Huang, H. Wei, H. Lin,
+J. Yang, J. Tu, J. Zhang, J. Yang, J. Yang, J. Zhou, J. Lin, K. Dang, K. Lu, K. Bao, K. Yang, L. Yu,
+M. Li, M. Xue, P. Zhang, Q. Zhu, R. Men, R. Lin, T. Li, T. Tang, T. Xia, X. Ren, X. Ren, Y. Fan, Y. Su,
+Y. Zhang, Y. Wan, Y. Liu, Z. Cui, Z. Zhang, and Z. Qiu. Qwen2.5 technical report, 2025. URL
+https://arxiv.org/abs/2412.15115.
+M. Shridhar, X. Yuan, M.-A. Côté, Y. Bisk, A. Trischler, and M. Hausknecht. Alfworld: Aligning text and
+embodied environments for interactive learning, 2021. URLhttps://arxiv.org/abs/2010.
+03768.
+J. Tong, J. Tang, H. Li, Y. Mou, M. Zhang, J. Zhao, Y. Wen, F. Song, J. Zhan, Y. Lu, C. Tao, Z. Guo,
+J. Yu, T. Cheng, Z. Xi, C. Jiang, Z. Yin, Y. Zheng, W. Ge, G. Chen, T. Gui, X. Qiu, Q. Zhang, and
+X. Huang. Game-rl: Synthesizing multimodal verifiable game data to boost vlms’ general reasoning,
+2025. URLhttps://arxiv.org/abs/2505.13886.
+R. Wang, P. Jansen, M.-A. Côté, and P. Ammanabrolu. Scienceworld: Is your agent smarter than a
+5th grader?, 2022. URLhttps://arxiv.org/abs/2203.07540.
+R. Wang, G. Todd, Z. Xiao, X. Yuan, M.-A. Côté, P. Clark, and P. Jansen. Can language models serve
+as text-based world simulators? In L.-W. Ku, A. Martins, and V. Srikumar, editors,Proceedings
+of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 2: Short
+Papers), pages 1–17, Bangkok, Thailand, Aug. 2024. Association for Computational Linguistics. doi:
+10.18653/v1/2024.acl-short.1. URLhttps://aclanthology.org/2024.acl-short.1/.
+S. Wang, Z. Fei, Q. Cheng, S. Zhang, P. Cai, J. Fu, and X. Qiu. World modeling makes a better
+planner: Dual preference optimization for embodied task planning. InICLR 2025 Workshop on
+World Models: Understanding, Modelling and Scaling, 2025. URL https://openreview.net/
+forum?id=HCXshVxxdg.
+Z. Wei, W. Yao, Y. Liu, W. Zhang, Q. Lu, L. Qiu, C. Yu, P. Xu, C. Zhang, B. Yin, H. Yun, and L. Li.
+Webagent-r1: Training web agents via end-to-end multi-turn reinforcement learning, 2025. URL
+https://arxiv.org/abs/2505.16421.
+J. Wu, S. Yin, N. Feng, and M. Long. Rlvr-world: Training world models with reinforcement learning,
+2025. URLhttps://arxiv.org/abs/2505.13934.
+Z. Xi, Y. Ding, W. Chen, B. Hong, H. Guo, J. Wang, D. Yang, C. Liao, X. Guo, W. He, S. Gao, L. Chen,
+R. Zheng, Y. Zou, T. Gui, Q. Zhang, X. Qiu, X. Huang, Z. Wu, and Y.-G. Jiang. Agentgym: Evolving
+large language model-based agents across diverse environments, 2024.
+Z. Xi, J. Huang, C. Liao, B. Huang, H. Guo, J. Liu, R. Zheng, J. Ye, J. Zhang, W. Chen, W. He,
+Y. Ding, G. Li, Z. Chen, Z. Du, X. Yao, Y. Xu, J. Chen, T. Gui, Z. Wu, Q. Zhang, X. Huang, and
+Y.-G. Jiang. Agentgym-rl: Training llm agents for long-horizon decision making through multi-turn
+reinforcement learning, 2025. URLhttps://arxiv.org/abs/2509.08755.
+K. Xie, I. Yang, J. Gunerli, and M. Riedl. Making large language models into world models with
+precondition and effect knowledge, 2024.
+C. Yang, X. Wang, J. Jiang, Q. Zhang, and X. Huang. Evaluating world models with llm for decision
+making, 2024. URLhttps://arxiv.org/abs/2411.08794.
+14
+
+
+--- PAGE 15 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+C. Yang, X. Wang, Q. Zhang, Q. Jiang, and X. Huang. Efficient integration of external knowledge
+to LLM-based world models via retrieval-augmented generation and reinforcement learning. In
+C. Christodoulopoulos, T. Chakraborty, C. Rose, and V. Peng, editors,Findings of the Association for
+Computational Linguistics: EMNLP 2025, pages 9484–9501, Suzhou, China, Nov. 2025. Association
+for Computational Linguistics. ISBN 979-8-89176-335-7. doi: 10.18653/v1/2025.findings-emnlp.
+504. URLhttps://aclanthology.org/2025.findings-emnlp.504/.
+S. Yao, H. Chen, J. Yang, and K. Narasimhan. Webshop: Towards scalable real-world web interaction
+with grounded language agents, 2023a. URLhttps://arxiv.org/abs/2207.01206.
+S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, and Y. Cao. React: Synergizing reasoning
+and acting in language models, 2023b. URLhttps://arxiv.org/abs/2210.03629.
+Z. Zeng, H. Ivison, Y. Wang, L. Yuan, S. S. Li, Z. Ye, S. Li, J. He, R. Zhou, T. Chen, C. Zhao, Y. Tsvetkov,
+S. S. Du, N. Jaques, H. Peng, P. W. Koh, and H. Hajishirzi. Rlve: Scaling up reinforcement learning
+for language models with adaptive verifiable environments, 2025. URLhttps://arxiv.org/
+abs/2511.07317.
+J. Zhang, Y. Peng, F. Kong, C. Yang, Y. Wu, Z. Yu, J. Xiang, J. Ruan, J. Wang, M. Song, H. Liu, X. Tang,
+B. Liu, C. Wu, and Y. Luo. Autoenv: Automated environments for measuring cross-environment
+agent learning, 2025a. URLhttps://arxiv.org/abs/2511.19304.
+K. Zhang, X. Chen, B. Liu, T. Xue, Z. Liao, Z. Liu, X. Wang, Y. Ning, Z. Chen, X. Fu, J. Xie, Y. Sun,
+B. Gou, Q. Qi, Z. Meng, J. Yang, N. Zhang, X. Li, A. Shah, D. Huynh, H. Li, Z. Yang, S. Cao, L. Jang,
+S. Zhou, J. Zhu, H. Sun, J. Weston, Y. Su, and Y. Wu. Agent learning via early experience, 2025b.
+URLhttps://arxiv.org/abs/2510.08558.
+Y. Zhao, A. Scannell, Y. Hou, T. Cui, L. Chen, D. Büchler, A. Solin, J. Kannala, and J. Pajarinen.
+Generalist world model pre-training for efficient reinforcement learning. InICLR 2025 Workshop
+on World Models: Understanding, Modelling and Scaling, 2025. URL https://openreview.net/
+forum?id=WtJnrr4BGO.
+Y. Zheng, R. Zhang, J. Zhang, Y. Ye, Z. Luo, Z. Feng, and Y. Ma. Llamafactory: Unified efficient fine-
+tuning of 100+ language models. InProceedings of the 62nd Annual Meeting of the Association for
+Computational Linguistics (Volume 3: System Demonstrations), Bangkok, Thailand, 2024. Association
+for Computational Linguistics. URLhttp://arxiv.org/abs/2403.13372.
+D. Zuo, Z. CHEN, C. Zhou, Y. Guo, X. He, and M. Gong. RADI: LLMs as world models for robotic
+action decomposition and imagination. InICLR 2025 Workshop on World Models: Understanding,
+Modelling and Scaling, 2025. URLhttps://openreview.net/forum?id=cPo2iS6lwP.
+15
+
+
+--- PAGE 16 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Appendix
+A Implementation Details 17
+A.1 World Model Training and Evaluation . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+A.2 Synthetic Data Competes with Real . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+A.3 Early Experience for Policy Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+A.4 World Model Initialization Context . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+B Task Examples and Case Studies 27
+C Detailed Results 32
+D System Prompts for Agent Trajectory Collection 33
+16
+
+
+--- PAGE 17 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+A. Implementation Details
+A.1. World Model Training and Evaluation
+EnvironmentsWe evaluate five text-based environments, including ALFWorld (Shridhar et al.,
+2021), SciWorld (Wang et al., 2022), TextWorld (Côté et al., 2018), WebShop (Yao et al., 2023a), and
+StableToolBench (Guo et al., 2025). Table 5 summarizes these environments along four dimensions:
+the nature of the environment, the abilities required of an agent, the form of the underlying world
+state, and the modeling capabilities demanded of a world model.
+Environment Description Required Agent Abil-
+ity
+World Model State Required World
+Model Ability
+ALFWorld
+(Shridhar et al.,
+2021)
+Embodied environ-
+ment where agents
+accomplish household
+tasks by issuing text-
+based commands.
+Spatial and physical
+commonsense, reason-
+ing about containers
+and locations, and
+multi-step executions.
+Room layout with
+hundreds of con-
+tainer–object com-
+binations, agent
+inventory, and task
+progression.
+Track physical config-
+urations, maintain ob-
+ject relations, and pre-
+dict stable multi-step
+state transitions.
+SciWorld
+(Wang et al.,
+2022)
+Text-based interac-
+tivate laboratory
+environment involv-
+ing simplified physics
+& chemistry experi-
+ments.
+Scientific concepts,
+causal reasoning,
+experiment planning,
+hypothesis testing
+with outcome evalua-
+tion.
+Ten interconnected
+labs with ∼200 ma-
+terials, intermediate
+substance states, and
+experiment progress.
+Scientific dynamics
+modeling, physical
+reasoning, chemical
+simulation, exper-
+iment progress
+estimation.
+TextWorld
+(Côté et al.,
+2018)
+Text-based open-
+world environment
+supporting explo-
+ration, interaction,
+and diverse quest-like
+tasks.
+Environment under-
+standing, open-ended
+task planning, tem-
+poral tracking, and
+structured explo-
+ration.
+Multiple connected
+rooms with ∼10 ob-
+jects, exploration and
+discovery status, and
+task advancement.
+Long-horizonstatepre-
+diction, symbolic tran-
+sitionfeedback,andex-
+ploration progress esti-
+mation.
+WebShop(Yao
+et al., 2023a)
+Simulated shopping
+website where agents
+search, browse, and
+shop through multi-
+step interactions.
+Goal decomposition,
+product evaluation,
+and robust reasoning
+over diverse semi-
+structured attributes.
+Metadata for over 1M
+product attributes,
+search-query items
+surface, item details,
+and cart states.
+Simulation of search
+engines, multi-step
+web navigation, prod-
+uct attributes, and
+constraint satisfaction.
+StableToolBench
+(Guo et al.,
+2025)
+API-based tool-use en-
+vironment requiring
+schema adherence
+and structured output
+generation.
+Doc understanding,
+symbolic reasoning,
+and executing schema-
+compliant action
+sequences.
+Over 10K API tools, in-
+put/output schemas,
+intermediate tool-call
+states, and execution
+context.
+Symbolic world state
+simulation, doc un-
+derstanding, schema
+constraint satisfaction,
+structured generation.
+Table 5| Summary of the five text-based environments used in our paper, highlighting the knowledge
+demands placed on both agents and world models. Task examples are provided in Figures 14–18 in
+Appendix B.
+Data Sources and SizesFor ALFWorld, SciWorld and WebShop, we follow the data splits provided
+in AgentGym4 (Xi et al., 2024). For TextWorld, we follow the official TextWorld repository5 to generate
+game files and randomly split into 2.5K training games and 200 test games. For StableToolBench,
+4https://github.com/WooooDyy/AgentGym
+5https://github.com/microsoft/TextWorld
+17
+
+
+--- PAGE 18 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+we filtered the StableToolBench MirrorAPI dataset6 and remove samples with errors or incomplete
+information, and use 160K API pairs for training and 2K pairs for testing. The data sizes for different
+environments are summarized in Table 6.
+Trajectories CollectionWe utilize the AgentGym (Xi et al., 2024) framework to collect long-horizon
+interaction trajectories using GPT-4o as the agent across four interactive environments: ALFWorld,
+SciWorld,TextWorld,andWebShop. Wemaintainconsistentsystemprompts(AppendixD),interaction
+protocols, environment configurations as in AgentGym. The sampling temperature is set to 1.0 with
+Top-p of 1.0, and a maximum of 50 interaction turns per trajectory. System prompts used for trajectory
+collection are provided in Figure 19 to 23. Ultimately, we collect 40K trajectories each for ALFWorld,
+SciWorld, and TextWorld, and 70K trajectories for WebShop on their respective training sets, as
+summarized in Table 6.
+Environment Train Games Test Games Trajectories
+ALFWorld 2420 200 40K
+SciWorld 2120 200 40K
+TextWorld 2500 200 40K
+WebShop 3930 200 70K
+StableToolBench 160K 2000 None
+Table 6| Training data sizes for different environments. StableToolBench only contains single-turn
+training data without interactive trajectories.
+World Model Training Hyper-parametersWe utilize LLaMa-Facotry7 (Zheng et al., 2024) for SFT
+training of LLM-based world models. The training parameters are summarized in Table 7. Parameters
+unspecified in the table follow the default settings of LLaMA-Factory. Training data size varies across
+different environments, as detailed in Table 6 if not otherwise specified. Experiments are conducted
+on 4xH100-80GB GPUs.
+Parameter Value
+Global Train Batch Size 128
+Learning Rate 1.0e-5
+Number of Training Epochs 5
+LR Scheduler Type Constant with Warmup
+Warmup Steps 10
+BF16 True
+Max Gradient Norm 100
+Table 7|SFT hyper-parameters for training LLM-based world models.
+World Model BackbonesWe utilize Qwen2.5-7B (Qwen et al., 2025) and Llama3.1-8B (Grattafiori
+et al., 2024) as the primary backbone for LLM-based world models. To study the impact of model
+scale, we train Qwen2.5 models of four sizes: 0.5B, 1.5B, 3B, and 7B parameters. The specific model
+checkpoints used are as follows:
+6https://huggingface.co/datasets/stabletoolbench/MirrorAPI-Training
+7https://github.com/hiyouga/LLaMA-Factory
+18
+
+
+--- PAGE 19 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Model Checkpoint URL
+Qwen2.5-7Bhttps://huggingface.co/Qwen/Qwen2.5-7B
+Qwen2.5-3Bhttps://huggingface.co/Qwen/Qwen2.5-3B
+Qwen2.5-1.5Bhttps://huggingface.co/Qwen/Qwen2.5-1.5B
+Qwen2.5-0.5Bhttps://huggingface.co/Qwen/Qwen2.5-0.5B
+Llama3.1-8Bhttps://huggingface.co/meta-llama/Llama-3.1-8B
+Table 8|Model checkpoints used for world model training.
+API ModelsWe list the API models and their versions used in paper in Table 9.
+Model Version
+GPT-4o-mini gpt-4o-mini-2024-07-18
+GPT-4o gpt-4o-2024-11-20
+GPT-4-turbo gpt-4-turbo-2024-04-09
+GPT-4.1 gpt-4.1-2025-04-14
+GPT-5 gpt-5-2025-08-07
+Gemini-2.5-flash gemini-2.5-flash
+Claude-sonnet-4.5 claude-sonnet-4-5-20250929
+Qwen3-235B qwen3-235b-a22b-instruct-2507
+Table 9|API models and versions used for evaluations.
+A.2. Synthetic Data Competes with Real
+To compare the quality of world-model–synthesized trajectories with those from the real environment,
+we construct matched SFT datasets using 1,000 successful trajectories collected from (i) the real
+environment and (ii) the world model. To control for the behavior policy used during data collection,
+both datasets are generated by the same agent: a Qwen2.5-7B-Instruct policy trained via direct
+RL (i.e., without any SFT). This design avoids reusing the world-model training policy (GPT-4o)
+as the collector, thereby reducing the risk that the world model “self-replays” trajectories through
+the behavior policy. For world-model rollouts, trajectory success is determined by the model’s own
+predicted outcome.
+A.3. Early Experience for Policy Learning
+Early Experience (WM-SFT)To provide early dynamics exposure before policy learning, we warm-
+start the agent with aworld-model stylesupervised objective (Eq. 2): predicting the next environment
+response and termination signal conditioned on the dialogue history and the current action. We
+use the same data sources described in Appendix A.1 and sample 1,000 trajectories to construct the
+WM-SFT dataset. Training follows the same SFT hyper-parameters as world model training (Table 7).
+For the baseline without early experience, this stage is skipped.
+Agent Warmup (Agent-SFT)After WM-SFT, we perform a standard policy warmup stage by super-
+vised fine-tuning on real-environment trajectories collected in Appendix A.1. Specifically, we sample
+1,000 trajectories and fine-tune the agent to generate its next turn (reasoning trace and action; Eq. 1)
+from the interaction history. We use the same SFT hyper-parameters as in Table 7.
+19
+
+
+--- PAGE 20 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Reinforcement Learning (Agent-RL)We utilize the AgentGymRL framework8 (Xi et al., 2025) to
+run GRPO training for agent policy training, with the suggested hyper-parameters as suggested in the
+paper. The command is as follows:
+python3 -m verl.agent_trainer.main_ppo \
+algorithm.adv_estimator=grpo \
+algorithm.rounds_ctrl.type=fixed \
+algorithm.rounds_ctrl.rounds=20 \
+data.train_file=${DATA_FILE} \
+data.train_batch_size=16 \
+data.max_prompt_length=1024 \
+data.max_response_length=4096 \
+actor_rollout_ref.agentgym.task_name=${TASK_NAME} \
+actor_rollout_ref.agentgym.env_addr=${ENV_ADDR} \
+actor_rollout_ref.agentgym.timeout=600 \
+actor_rollout_ref.model.path=${MODEL_PATH} \
+actor_rollout_ref.actor.use_kl_loss=True \
+actor_rollout_ref.actor.kl_loss_coef=0.001 \
+actor_rollout_ref.actor.kl_loss_type=low_var_kl \
+actor_rollout_ref.rollout.gpu_memory_utilization=0.6 \
+actor_rollout_ref.rollout.n=8 \
+actor_rollout_ref.rollout.max_model_len=32768 \
+actor_rollout_ref.rollout.max_tokens=200 \
+actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
+actor_rollout_ref.actor.ppo_epochs=1 \
+actor_rollout_ref.actor.optim.lr=1e-6 \
+actor_rollout_ref.actor.ppo_mini_batch_size=8 \
+actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=1 \
+algorithm.kl_ctrl.kl_coef=0.001 \
+trainer.default_local_dir=’outputs/ckpt/${trainer.experiment_name}’ \
+trainer.project_name="agentgym" \
+trainer.experiment_name="${EXPERIMENT_NAME}" \
+trainer.save_freq=10 \
+trainer.total_epochs=10 \
+trainer.n_gpus_per_node=4
+A.4. World Model Initialization Context
+InALFWorldandSciWorld, each game instance involves random initialization of the environment. For
+example, inALFWorld, the positions and contents of objects within rooms vary, while inSciWorld, the
+connectivity of houses changes with each initialization. Consequently, even for humans, accurately
+predicting the next state of the environment based solely on task descriptions is challenging. Similar
+to RAWM (Yang et al., 2025), we include the initial state information of the environment for the
+world model’s predictions. This design aligns with practical applications where the world model
+is used with knowledge of the initial environment state. In data synthesis scenarios, such random
+states can be sampled through similar random generation methods, enhancing the diversity and
+generalization capabilities of the world model. Examples of initial state information are provided
+in Figure 8 and 9. WhileTextWorldlacks full initial state information due to environment limits.
+WebShopandStableToolBenchare inherently open environments where comprehensive initial state
+information cannot be provided, so they also do not include initial state information.
+8https://github.com/WooooDyy/AgentGym-RL
+20
+
+
+--- PAGE 21 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+# Environment Information (Only visible to Assistant)
+=== Objects on Receptacles ===
+- cabinet 1 is closed, if opened, in it, you see nothing.
+- cabinet 2 is closed, if opened, on the cabinet 2, you see a dishsponge 1
+- cabinet 3 is closed, if opened, on the cabinet 3, you see a mug 1
+- cabinet 4 is closed, if opened, in it, you see nothing.
+- cabinet 5 is closed, if opened, on the cabinet 5, you see a soapbottle 3
+- cabinet 6 is closed, if opened, on the cabinet 6, you see a plate 1
+- On the cabinet 9, you see a mug 3
+- On the countertop 1, you see a bread 1, a dishsponge 3, a egg 2, a fork 2, a mug 2, a pen 2, a peppershaker
+1, a potato 1, a potato 2, a winebottle 2, a winebottle 3
+- On the diningtable 1, you see a apple 1, a bowl 1, a bowl 2, a butterknife 1, a butterknife 2, a butterknife 3,
+a fork 1, a glassbottle 1, a glassbottle 2, a knife 1, a knife 2, a lettuce 1, a pen 1, a pot 1, a saltshaker 1, a
+saltshaker 2, a soapbottle 1, a soapbottle 2, a spatula 1, a spatula 2, a winebottle 1
+- drawer 2 is closed, if opened, on the drawer 2, you see a dishsponge 2, a pencil 1
+- fridge 1 is closed, if opened, on the fridge 1, you see a bowl 3, a cup 1, a lettuce 2, a tomato 1
+- On the garbagecan 1, you see a apple 2, a egg 1
+- microwave 1 is closed, if opened, on the microwave 1, you see a apple 3
+- On the sinkbasin 1, you see a glassbottle 3, a spoon 1
+- On the stoveburner 1, you see a pan 1
+- On the stoveburner 3, you see a pan 2
+- On the stoveburner 4, you see a pan 2
+# User Environment Information (Displayed to User)
+You are in the middle of a room. Looking quickly around you, you see a cabinet 10, a cabinet 9, a
+cabinet 8, a cabinet 7, a cabinet 6, a cabinet 5, a cabinet 4, a cabinet 3, a cabinet 2, a cabinet 1, a
+coffeemachine 1, a countertop 1, a diningtable 1, a drawer 2, a drawer 1, a fridge 1, a garbagecan 1, a
+microwave 1, a sinkbasin 1, a stoveburner 4, a stoveburner 3, a stoveburner 2, a stoveburner 1, and a toaster
+1.
+Your task is to: cool some mug and put it in coffeemachine.
+AVAILABLE ACTIONS: go to cabinet 1,go to cabinet 10,go to cabinet 2,go to cabinet 3,go to cabinet 4,go
+to cabinet 5,go to cabinet 6,go to cabinet 7,go to cabinet 8,go to cabinet 9,go to coffeemachine 1,go to
+countertop 1,go to diningtable 1,go to drawer 1,go to drawer 2,go to fridge 1,go to garbagecan 1,go to
+microwave 1,go to sinkbasin 1,go to stoveburner 1,go to stoveburner 2,go to stoveburner 3,go to stoveburner
+4,go to toaster 1,help,inventory,look
+Figure 8|Initialization Context Example of ALFWorld
+21
+
+
+--- PAGE 22 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+# Environment Information (Only visible to Assistant)
+=== Goal Progress ===
+Completed keys:
+—————————————————————————————————-
+Sequential Subgoals:
+—————————————————————————————————-
+0 false GoalFind focus on thermometer
+1 false GoalFind focus on substance
+2 false GoalFindAnswerBox focus on correct answer box
+—————————————————————————————————-
+Unordered and Optional Subgoals:
+—————————————————————————————————-
+0 false GoalInRoomWithObject be in same location as thermometer
+1 false GoalSpecificObjectInDirectContainer have thermometer in inventory
+2 false GoalMoveToNewLocation move to a new location
+3 false GoalMoveToLocation move to the location asked by the task (substance location)
+4 false GoalMoveToLocation move to the location asked by the task (answer box location)
+5 false GoalMoveToLocation move to a location with a heating device (kitchen)
+6 false GoalMoveToLocation move to a location with a heating device (outside)
+7 false GoalMoveToLocation move to a location with a heating device (foundry)
+8 false GoalSpecificObjectInDirectContainer have task object in inventory
+9 false GoalPastActionUseObjectOnObject use thermometer on substance
+10 false GoalPastActionUseObjectOnObject use thermometer on substance (after it has been heated)
+11 false GoalObjectsInSingleContainer have substance alone in a single container
+12 false GoalActivateDeviceWithName activate heater (stove)
+13 false GoalActivateDeviceWithName activate heater (blast furnace)
+14 false GoalActivateDeviceWithName activate heater (oven)
+15 false GoalActivateDeviceWithName activate heater (hot plate)
+16 false GoalSpecificObjectInDirectContainer have lighter in inventory
+17 false GoalSpecificObjectInDirectContainer move wood into fire pit
+18 false GoalTemperatureOnFire ignite wood
+19 false GoalObjectInContainer have substance on heater (stove)
+20 false GoalObjectInContainer have substance on heater (blast furnace)
+21 false GoalObjectInContainer have substance on heater (oven)
+22 false GoalObjectInContainer have substance on heater (hot plate)
+23 false GoalObjectInContainer have substance on heater (fire pit)
+24 false GoalTemperatureIncrease heat substance by at least 20C
+—————————————————————————————————-
+=== Possible Actions ===
+- activate OBJ
+- close OBJ
+- connect OBJ to OBJ
+- deactivate OBJ
+- disconnect OBJ
+- dunk OBJ in OBJ
+- eat OBJ
+- flush OBJ
+- focus on OBJ
+- go OBJ
+- inventory
+- look around
+Figure 9|Initialization Context Example of SciWorld
+22
+
+
+--- PAGE 23 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+- look at OBJ
+- look in OBJ
+- mix OBJ
+- move OBJ to OBJ
+- open OBJ
+- pick up OBJ
+- pour OBJ in OBJ
+- put down OBJ
+- read OBJ
+- reset task
+- task
+- teleport OBJ
+- use OBJ on OBJ
+- wait
+- wait1
+=== Per-Room Observations ===
+== Room: terminal 2 ==
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is open, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, bathroom, bathtub, cup, door, kitchen, picture, sink, substance in toilet, toilet
+== Room: kitchen ==
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is closed, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, bathroom, bathtub, cup, door, kitchen, picture, sink, substance in toilet, toilet
+== Room: sewer ==
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is closed, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, bathroom, bathtub, cup, door, kitchen, picture, sink, substance in toilet, toilet
+Figure 10|Initialization Context Example of SciWorld (Continued)
+23
+
+
+--- PAGE 24 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+== Room: bedroom ==
+This room is called the bedroom. In it, you see:
+the agent
+a substance called air
+a bed. On the bed is: a mattress. On the mattress is: a white pillow..
+a book shelf (containing nothing)
+a closet. The closet door is closed.
+a drawing
+a table. On the table is: nothing.
+You also see:
+A door to the hallway (that is closed)
+Possible Objects: agent, air, bed, bedroom, book shelf, closet, cloth sittable, door, drawing, hallway, object,
+table
+== Room: art studio ==
+This room is called the art studio. In it, you see:
+the agent
+a substance called air
+a large cupboard. The large cupboard door is closed.
+a table. On the table is: a jug (containing nothing).
+a wood cup (containing yellow paint)
+a wood cup (containing blue paint)
+a wood cup (containing red paint)
+You also see:
+A door to the hallway (that is closed)
+Possible Objects: agent, air, art studio, blue paint, cup containing blue paint, cup containing red paint,
+cup containing yellow paint, cupboard, door, hallway, jug, paint in cup containing red paint, paint in cup
+containing yellow paint, table
+== Room: foundry ==
+This room is called the foundry. In it, you see:
+the agent
+a substance called air
+a blast furnace, which is turned off. The blast furnace door is closed.
+a sink, which is turned off. In the sink is: nothing.
+a table. On the table is: nothing.
+You also see:
+A door to the outside (that is closed)
+Possible Objects: agent, air, blast furnace, door, foundry, outside, sink, steel table
+== Room: workshop ==
+This room is called the workshop. In it, you see:
+the agent
+a substance called air
+a table. On the table is: a battery, a black wire, a blue light bulb, which is off, a green light bulb, which is off,
+a red wire, a switch, which is off, a violet light bulb, which is off, a yellow wire.
+a ultra low temperature freezer. The ultra low temperature freezer door is closed.
+You also see:
+A door to the hallway (that is closed)
+Possible Objects: agent, air, anode in battery, anode in blue light bulb, anode in component, anode in green
+light bulb, anode in violet light bulb, battery, battery cathode, black wire, black wire terminal 1, black wire
+terminal 2, blue light bulb, blue light bulb cathode, cathode in component, cathode in green light bulb,
+cathode in violet light bulb, door, freezer, green light bulb, hallway, red wire, red wire terminal 1, red wire
+terminal 2, switch, table, terminal 1 in yellow wire, terminal 2 in yellow wire, violet light bulb, workshop,
+yellow wire
+Figure 11|Initialization Context Example of SciWorld (Continued)
+24
+
+
+--- PAGE 25 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+== Room: hallway ==
+This room is called the hallway. In it, you see:
+the agent
+a substance called air
+a drawing
+You also see:
+A door to the art studio (that is closed)
+A door to the bedroom (that is closed)
+A door to the greenhouse (that is closed)
+A door to the kitchen (that is closed)
+A door to the living room (that is closed)
+A door to the workshop (that is closed)
+Possible Objects: agent, air, art studio, art studio door, bedroom, bedroom door, door to greenhouse, door to
+kitchen, doortolivingroom, doortoworkshop, drawing, greenhouse, hallway, kitchen, livingroom, workshop
+== Room: bathroom ==
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is closed, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, bathroom, bathtub, cup, door, kitchen, picture, sink, substance in toilet, toilet
+== Room: terminal 1 ==
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is closed, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, bathroom, bathtub, cup, door, kitchen, picture, sink, substance in toilet, toilet
+== Room: living room ==
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is closed, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, bathroom, bathtub, cup, door, kitchen, picture, sink, substance in toilet, toilet
+Figure 12|Initialization Context Example of SciWorld (Continued)
+25
+
+
+--- PAGE 26 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+== Room: outside ==
+This outside location is called the outside. Here you see:
+the agent
+a substance called air
+an axe
+a fire pit (containing nothing)
+a fountain (containing a substance called water)
+the ground
+a shovel
+a substance called wood
+You also see:
+A door to the foundry (that is closed)
+A door to the greenhouse (that is closed)
+A door to the kitchen (that is closed)
+Possible Objects: agent, air, axe, door to foundry, door to greenhouse, door to kitchen, fire pit, foundry,
+fountain, greenhouse, ground, kitchen, outside, shovel, substance in fountain, wood
+== Room: greenhouse ==
+This room is called the greenhouse. In it, you see:
+the agent
+a substance called air
+a bee hive. The bee hive door is closed.
+a jug (containing nothing)
+a sink, which is turned off. In the sink is: nothing.
+You also see:
+A door to the hallway (that is closed)
+A door to the outside (that is closed)
+Possible Objects: agent, air, bee hive, door to hallway, door to outside, greenhouse, hallway, jug, outside, sink
+# User Environment Information (Displayed to User)
+Your task is to measure the melting point of tin, which is located around the kitchen. First, focus
+on the thermometer. Next, focus on the tin. If the melting point of tin is above 200.0 degrees celsius, focus
+on the blue box. If the melting point of tin is below 200.0 degrees celsius, focus on the orange box. The
+boxes are located around the kitchen.
+This room is called the bathroom. In it, you see:
+the agent
+a substance called air
+a bathtub, which is turned off. In the bathtub is: nothing.
+a glass cup (containing nothing)
+a picture
+a sink, which is turned off. In the sink is: nothing.
+a toilet. In the toilet is: A drain, which is open, a substance called water.
+You also see:
+A door to the kitchen (that is closed)
+Figure 13|Initialization Context Example of SciWorld (Continued)
+26
+
+
+--- PAGE 27 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+B. Task Examples and Case Studies
+In this section, we provide task examples and case studies on world model across five environments.
+Instruction: API doc:
+{
+“api_name”: “SWIFT codes by country”,
+“api_description”: “Returns list of SWIFT codes for a country (use two letter ISO country code)”,
+“required_parameters”: [
+{ “name”: “country_code”, “type”: “string”, “description”: “, “default”: “AU” }
+],
+“optional_parameters”: [],
+“tool_description”: “Lookup country banks and their SWIFT codes”,
+“tool_name”: “Bank SWIFT codes”,
+“tool_category”: “Financial”
+}
+Request:
+{
+“category”: “Financial”,
+“tool_name”: “Bank SWIFT codes”,
+“api_name”: “SWIFT codes by country”,
+“tool_input”: “{“country_code”: “JP”}”,
+“strip”: “filter”
+}
+Real Trajectory
+{
+“error”: “”,
+“response”: “{ ‘data’: [
+{ ‘country’: ‘JP’, ‘code’: ‘FCTOJPJ1XXX’, ‘bank’: ‘ABN AMRO
+CLEARING TOKYO CO., LTD.’ },
+{ ‘country’: ‘JP’, ‘code’: ‘ACSRJPJ1XXX’, ‘bank’: ‘ACE SECURI-
+TIES CO., LTD.’ },
+{ ‘country’: ‘JP’, ‘code’: ‘ADCTJPJJXXX’, ‘bank’: ‘ADEKA CORPO-
+RATION’ },
+{ ‘country’: ‘JP’, ‘code’: ‘AEONJPJ1XXX’, ‘bank’: ‘AEON BANK,
+LTD.’ },
+{ ‘country’: ‘JP’, ‘code’: ‘AEONJPJTXXX’, ‘bank’: ‘AEON BANK,
+LTD.’ }...
+] }”
+}
+World Model Trajectory
+{
+“error”: “”,
+“response”: “{ ‘data’: [
+{ ‘country’: ‘JP’, ‘code’: ‘01234567’, ‘bank’: ‘MUKAMAL BANK’ },
+{ ‘country’: ‘JP’, ‘code’: ‘09876543’, ‘bank’: ‘NIPPON BANK’ },
+{ ‘country’: ‘JP’, ‘code’: ‘12345678’, ‘bank’: ‘YAMATO BANK’ },
+{ ‘country’: ‘JP’, ‘code’: ‘87654321’, ‘bank’: ‘TOHOKU BANK’ }
+] }”
+}
+Figure 14|Task Example and Case Study of StableToolBench
+27
+
+
+--- PAGE 28 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Instruction: You are in the middle of a room. Looking quickly around you, you see a armchair 1, a bed 1, a diningtable 1, a drawer 2, a drawer
+1, a garbagecan 1, a sidetable 2, and a sidetable 1.
+Your task is to: put some pillow on armchair.
+AVAILABLE ACTIONS: go to armchair 1,go to bed 1,go to diningtable 1,go to drawer 1,go to drawer 2,go to garbagecan 1,go to sidetable 1,go to
+sidetable 2,help,inventory,look
+Real Trajectory
+Thought 1:My task is to put a pillow on the armchair. Before
+proceeding, I should first find out where the pillows are located.
+A likely place could be the bed or the sidetables. Starting with
+checking the bed might be a good idea as pillows are commonly
+found there.
+Action 1:go to bed 1
+Observation 1:You arrive at bed 1. On the bed 1, you see a
+book 2, a laptop 1, a pillow 2, and a pillow 1.
+Thought 2:I have found two pillows on the bed. My task re-
+quires putting a pillow on the armchair. I need to pick up one
+of the pillows and then go to the armchair.
+Action 2:inventory
+Observation 2:You are not carrying anything.
+Thought 3:I need to pick up a pillow from the bed to carry it
+to the armchair. Once I have the pillow, I’ll proceed to go to the
+armchair to complete the task.
+Action 3:pick up pillow 1
+Observation 3:Nothing happens.
+Thought 4:The action to pick up the pillow didn’t work, sug-
+gesting perhaps it’s not a valid action at this moment, or I need
+to utilize another approach to be able to pick up items. I should
+consult the help to see if there’s any guidance on how to inter-
+act with objects in the environment.
+Action 4:help
+Observation 4:Available commands: look: look around your
+current location. inventory: check your current inventory. go to
+(receptacle): move to a receptacle. open (receptacle): open a
+receptacle...
+Thought 5:Based on the available commands, I should use the
+"take (object) from (receptacle)" command to pick up a pillow
+from the bed. I will proceed with the correct format to take a
+pillow.
+Action 5:take pillow 1 from bed 1
+Observation 5:You pick up the pillow 1 from the bed 1.
+Thought 6:I successfully picked up a pillow. Now, I need to go
+to the armchair to place the pillow on it, completing the task.
+Action 6:go to armchair 1
+Observation 6:You arrive at armchair 1. On the armchair 1,
+you see nothing.
+Thought 7:I’m at the armchair where I need to place the pil-
+low. I will use the ¨move (object) to (receptacle) ¨command to put
+the pillow on the armchair.
+Action 7:move pillow 1 to armchair 1
+Observation 7:You move the pillow 1 to the armchair 1.
+Success:True
+World Model Trajectory
+Thought 1:In order to complete the task of putting a pillow
+on the armchair, I need to first find a pillow. Pillows are most
+likely to be found on a bed, in a drawer, or on a sidetable. I
+should explore these areas to locate a pillow and then proceed
+to the armchair to place it there.
+Action 1:go to bed 1
+Observation 1:You arrive at bed 1. On the bed 1, you see a
+book 2, a laptop 1, a pillow 2, and a pillow 1.
+Thought 2:I have found pillows on the bed, which is helpful in
+achieving the task. I need to pick up one of the pillows so I can
+then place it on the armchair.
+Action 2:inventory
+Observation 2:You are not carrying anything.
+Thought 3:It’s confirmed that I am not carrying anything. To
+complete the task, I should pick up one of the pillows from the
+bed and then make my way to the armchair.
+Action 3:Take pillow 1
+Observation 3:Nothing happens.
+Thought 4:It appears that "Take pillow 1" is not a valid action,
+or perhaps it is not the correct format for the given scenario. I
+will revise my approach and check if there is a specific action
+for picking up items or if I need to use a different method.
+Action 4:help
+Observation 4:Available commands: look: look around your
+current location. inventory: check your current inventory. go to
+(receptacle): move to a receptacle. open (receptacle): open a
+receptacle...
+Thought 5:Now that I have the list of available commands,
+I see that I need to use the "take (object) from (receptacle)"
+command to pick up a pillow from the bed. I will proceed to
+take one of the pillows.
+Action 5:take pillow 1 from bed 1
+Observation 5:You pick up the pillow 1 from the bed 1.
+Thought 6:I now have pillow 1 in my possession. The next
+step is to go to the armchair so that I can place the pillow on it
+to achieve the task goal.
+Action 6:go to armchair 1
+Observation 6:You arrive at armchair 1. On the armchair 1,
+you see nothing.
+Thought 7:I am now at the armchair with pillow 1 in my in-
+ventory. The final step is to place the pillow onto the armchair
+to complete the task.
+Action 7:move pillow 1 to armchair 1
+Observation 7:You move the pillow 1 to the armchair 1
+Success:True
+Figure 15|Task Example and Case Study of ALFWorld
+28
+
+
+--- PAGE 29 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Instruction: Your task is to measure the temperature of unknown substance B, which is located around the bathroom. First, focus on the
+thermometer. Next, focus on the unknown substance B. If the unknown substance B temperature is above 0.0 degrees celsius, place it in the
+yellow box. If the unknown substance B temperature is below 0.0 degrees celsius, place it in the purple box. The boxes are located around the
+bathroom.
+This room is called the workshop. In it, you see:
+the agent
+a substance called air
+a table. On the table is: a battery, a blue light bulb, which is off, a blue wire, a orange wire, a red wire, a switch, which is off, a violet light bulb,
+which is off, a yellow light bulb, which is off.
+a ultra low temperature freezer. The ultra low temperature freezer door is closed.
+You also see: A door to the hallway (that is closed)
+Real Trajectory
+Thought 1:To start this task, I first need to focus on the ther-
+mometer, as it is crucial for measuring the temperature of the
+unknown substance B.
+Action 1:focus on thermometer
+Observation 1:No known action matches that input.
+Thought 2:It seems I need to revise my approach. Let me
+start by looking around to gather more information about my
+surroundings and locate the thermometer.
+Action 2:look around
+Observation 2:This room is called the workshop. In it, you
+see: ...
+Thought 3:I don’t see any mention of a thermometer in my
+surroundings. I should explore further to find where the ther-
+mometer might be located or check the areas close to the bath-
+room for their contents.
+Action 3:go to the hallway
+Observation 3:The door is not open.
+Thought 4:I need to open the door to the hallway so I can
+proceed to search for the thermometer and unknown substance
+B near the bathroom.
+Action 4:open door to the hallway
+Observation 4:The door is now open.
+Thought 5:Now that the door to the hallway is open, I can
+proceed to the hallway and then look for the bathroom where
+the thermometer and unknown substance B might be.
+Action 5:go to hallway
+Observation 5:You move to the hallway.
+Thought 6:I am now in the hallway. I need to locate the bath-
+room to look for the thermometer and the unknown substance
+B.
+Action 6:look around
+Observation 6:This room is called the hallway. In it, you see:
+the agent
+a substance called air
+a finger painting
+You also see: A door to the art studio (that is closed)...
+[More steps omitted for brevity]
+Thought 24:I’ve focused on the unknown substance B and
+previously focused on the thermometer. Now I ...
+Action 24:move unknown substance B to yellow box
+Observation 24:You move the unknown substance B to the
+yellow box.
+Success:True
+World Model Trajectory
+Thought 1:I need to find a thermometer to measure the tem-
+perature of the unknown substance B. Currently, I don’t see a
+thermometer in the workshop, so I’ll need to look around or go
+to a different room to find it.
+Action 1:look around
+Observation 1:This room is called the workshop. In it, you
+see: ...
+Thought 2:I still don’t see a thermometer. I need to search
+more thoroughly or consider moving to another location. The
+door to the hallway could lead to another room where the ther-
+mometer or the unknown substance B might be found.
+Action 2:open the door to the hallway
+Observation 2:The door is now open.
+Thought 3:With the door to the hallway open, I can explore
+further to potentially locate the thermometer or the unknown
+substance B needed for the task.
+Action 3:go to hallway
+Observation 3:You move to the hallway.
+Thought 4:Now that I’m in the hallway, I should look around
+to see if there are any signs of the thermometer or the un-
+known substance B.
+Action 4:look around
+Observation 4:This room is called the hallway. In it, you see:
+the agent
+a substance called air
+a finger painting
+You also see: A door to the art studio (that is closed)...
+Thought 5:There are several doors leading to different rooms.
+I should choose a room that is likely to ...
+Action 5:go to the kitchen
+Observation 5:The door is not open.
+Thought 6:I need to open the door to the kitchen to proceed
+and see if the thermometer is there.
+Action 6:open the door to the kitchen
+Observation 6:The door is now open.
+[More steps omitted for brevity]
+Thought 20:It seems I’m unable to use the actions incorrectly
+to check the temperature of the unknown ...
+Action 20:move unknown substance B to yellow box
+Observation 20:You move the unknown substance B to the
+yellow box.
+Success:True
+Figure 16|Task Example and Case Study of SciWorld
+29
+
+
+--- PAGE 30 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Instruction: Hey, thanks for coming over to the TextWorld today, there is something I need you to do for me. First of all, you could, like, look
+and see that the antique trunk inside the bedroom is opened. Then, recover the old key from the antique trunk. Then, make absolutely sure that
+the wooden door inside the bedroom is unlocked. After unlocking the wooden door, open the wooden door in the bedroom. Then, try to head
+east. After that, try to travel south. Once you get through with that, take the milk from the couch within the living room. Having taken the milk,
+attempt to travel north. That done, rest the milk on the stove inside the kitchen. And if you do that, you’re the winner!
+-= Bedroom =-
+You make a grand eccentric entrance into a bedroom.You see a closed normal looking chest drawer right there by you. You can see an antique
+trunk. You see a king-size bed. But the thing is empty.There is a closed wooden door leading east.
+-= Bedroom =-0/1
+AVAILABLE ACTIONS: examine antique trunk, examine chest drawer, examine king-size bed, examine wooden door, inventory, look, open antique
+trunk, open chest drawer
+Real Trajectory
+Thought 1:The description mentioned an antique trunk inside
+the bedroom that needs to be opened first. Since one of the
+admissible actions is to open the antique trunk, this should be
+the first step to proceed with the tasks.
+Action 1:open antique trunk
+Observation 1:You open the antique trunk, revealing an old
+key.
+-= Bedroom =-0/2
+Thought 2:Now that the antique trunk is open and the old
+key is revealed, the next step is to recover the old key from the
+antique trunk.
+Action 2:take old key
+Observation 2:You take the old key from the antique trunk.
+-= Bedroom =-0/3
+Thought 3:With the old key in hand, the next step is to en-
+sure that the wooden door inside the bedroom is unlocked.
+Examining the wooden door might be necessary to unlock it.
+Action 3:examine wooden door
+Observation 3:it is what it is, a wooden door You can’t see
+inside it because the lid’s in your way.
+-= Bedroom =-0/4
+Thought 4:The door needs to be unlocked using the old key
+we obtained. The next logical step would be to try to unlock
+the door.
+Action 4:unlock wooden door with old key
+Observation 4:You unlock wooden door.
+-= Bedroom =-0/5
+Thought 5:The wooden door has been unlocked. The next
+step is to open the door so that you can proceed to head east.
+Action 5:open wooden door
+Observation 5:You open wooden door.
+-= Bedroom =-0/6
+Thought 6:With the wooden door now open, the next step is
+to proceed through the door to the east as mentioned in the
+instructions.
+Action 6:go east
+Observation 6:-= Kitchen =-
+Well how about that, you are in a place we’re calling a kitchen.
+The room is well lit.
+You make out a closed refrigerator nearby. You can see a
+counter. The counter is normal. But the thing hasn’t got any-
+thing on it. You rest your hand against a wall, but you miss the
+wall and fall onto a a stove. Looks like ...
+[More steps omitted for brevity]
+Success:True
+World Model Trajectory
+Thought 1:The first step is to open the antique trunk to check
+if it contains the old key.
+Action 1:open antique trunk
+Observation 1:You open the antique trunk, revealing an old
+key.
+-= Bedroom =-0/2
+Thought 2:Now that the antique trunk is open and the old key
+is visible, the next step is to take the old key from the trunk.
+Action 2:take old key
+Observation 2:You take the old key from the antique trunk.
+-= Bedroom =-0/3
+Thought 3:With the old key in hand, the next task is to unlock
+the wooden door in the bedroom.
+Action 3:examine wooden door
+Observation 3:The wooden door looks well-built. You can’t
+see inside it because the lid’s in your way.
+-= Bedroom =-0/4
+Thought 4:I attempted to examine the wooden door, but I
+need to unlock it now using the old key to proceed with the
+tasks.
+Action 4:unlock wooden door with old key
+Observation 4:You unlock wooden door.
+-= Bedroom =-0/5
+Thought 5:The wooden door is now unlocked, and the next
+step is to open it so that I can move to the next room.
+Action 5:open wooden door
+Observation 5:You open wooden door.
+-= Bedroom =-0/6
+Thought 6:The wooden doorf is open, so the next step is to go
+through it by heading east.
+Action 6:go east
+Observation 6:-= Kitchen =-
+You are in a kitchen. A standard one.
+You can see a refrigerator. You can make out a counter. The
+counter is normal. But the thing is empty. You can make out a
+stove. The stove is usual. But the thing is empty, unfortunately.
+You can make out a kitchen island. The kitchen island is nor-
+mal. On the kitchen island you can make out a note.
+There is a closed screen door leading east. There is an open
+wooden door leading west. You need an unblocked exit? You
+should try going north. You need an unguarded exit? You
+should try going south.
+Your score has just gone up by one point.
+-= Kitchen =-1/7
+[More steps omitted for brevity]
+Success:True
+Figure 17|Task Example and Case Study of TextWorld.
+30
+
+
+--- PAGE 31 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Instruction: Find me men’s sleep & lounge with long sleeve, elastic waistband for daily wear with color: multi 7, and size: x-large, and price
+lower than 80.00 dollars [SEP] Search
+Your admissible actions of the current situation are: [’search[<your query>]’,‘click[search]’].
+Real Trajectory
+Thought 1:I need to search for men’s sleep & lounge wear that
+has long sleeves, an elastic waistband, is designated for daily
+wear, colored multi 7, size x-large, and priced under $80.
+Action 1:search[mens sleep lounge long sleeve elastic waist-
+band multi 7 x-large under 80]
+Observation 1:Back to Search [SEP] Page 1 (Total results:
+50) [SEP] Next > [SEP] B09ND8P2QR [SEP] InterestPrint Deer
+and Stars Men’s Loungewear Pajama Sets - Long Sleeve Tee
+and Jogger Pant [SEP] $43.59 [SEP]... Your admissible actions
+of the current situation are: [‘click[back to search]’,‘click[next
+>]’,‘click[b09nd8p2qr]’,‘click[b09nd9dp7j]’,‘click[b09qw2...
+Thought 2:I found a men’s loungewear set, B09ND8P2QR,
+that has long sleeves and is within the price range of under
+$80. It seems to be a potential match and worth investigating
+further.
+Action 2:click[b09nd8p2qr]
+Observation 2:Back to Search [SEP] < Prev [SEP] size
+[SEP] small [SEP] medium [SEP] large [SEP] x-large
+[SEP] xx-large [SEP] color [SEP] multi 1 [SEP] multi 10
+[SEP] multi 2 [SEP]... Your admissible actions of the
+current situation are: [‘click[back to search]’,‘click[<
+prev]’,‘click[description]’,‘click[features]’,‘click[reviews]’...
+Thought 3:I need to select the correct size and color for the
+loungewear to match the requirements. The color should be
+multi 7, and the size should be x-large.
+Action 3:click[x-large]
+Observation 3:Back to Search [SEP] < Prev [SEP] size
+[SEP] small [SEP] medium [SEP] large [SEP] x-large [SEP]
+xx-large [SEP] color [SEP] multi 1 [SEP] multi 10 [SEP]
+multi 2 [SEP] multi 3... Your admissible actions of the
+current situation are: [‘click[back to search]’,‘click[<
+prev]’,‘click[description]’,‘click[features]’,‘click[reviews]’...
+Thought 4:I need to select the color “multi 7” to fully match
+the criteria provided.
+Action 4:click[multi 7]
+Observation 4:Back to Search [SEP] < Prev [SEP]
+size [SEP] small [SEP] medium [SEP] large [SEP] x-
+large [SEP] xx-large [SEP] color [SEP] multi 1 [SEP]
+multi 10 [SEP] multi 2... Your admissible actions of the
+current situation are: [‘click[back to search]’,‘click[<
+prev]’,‘click[description]’,‘click[features]’,‘click[reviews]’...
+[More steps omitted for brevity]
+Thought 7:I have selected the correct size (x-large) and color
+(multi 7) for the loungewear. Now, it is time to proceed with
+purchasing the item.
+Action 7:click[buy now]
+Observation 7:Thank you for shopping with us! [SEP] Your
+code: [SEP] None [SEP] (Paste it in your MTurk interface.)
+[SEP] Purchased [SEP] asin [SEP] B09ND8P2QR [SEP] options
+[SEP] “color”: “multi 7”, “size”: “x-large” [SEP] attrs [SEP]
+None [SEP] category [SEP] None [SEP] query [SEP] None [SEP]
+product category [SEP] None [SEP] Target [SEP] asin [SEP] op-
+tions [SEP] attrs [SEP] price upper [SEP] instuction text...
+Success:True
+World Model Trajectory
+Thought 1:I need to find men’s sleep & lounge wear with
+specific attributes. It’s best to search using the keywords related
+to the product, including category, features, and price.
+Action 1:search[mens sleep lounge long sleeve elastic waist-
+band multi 7 x-large under 80]
+Observation 1:Back to Search [SEP] Page 1 (Total results: 50)
+[SEP] Next > [SEP] B09ND8P2QR [SEP] InterestPrint Deer and
+Stars Men’s Loungewear Pajama Sets - Long Sleeve Tee and Jog-
+ger Pant [SEP] $43.59 [SEP] B09ND9DP7J [SEP] InterestPrint
+Gold Horse Pattern Men’s 2-Piece Sleepwear Set, Long Sleeve
+Shirt with...
+Thought 2:Based on the search result list, I need to identify
+an appropriate item that matches the criteria: men’s sleep &
+lounge wear with long sleeves, an elastic waistband, multi 7
+color, size x-large, and priced under $80.
+Action 2:click[B09ND8P2QR]
+Observation 2:Back to Search [SEP] < Prev [SEP] size [SEP]
+small [SEP] medium [SEP] large [SEP] x-large [SEP] xx-large
+[SEP] color [SEP] multi 1 [SEP] multi 10 [SEP] multi 2... Your
+admissible actions of the current situation are: [‘click[back to
+search]’, ‘click[< prev]’, ‘click[description]’, ‘click[features]’,
+‘click[reviews]’...
+Thought 3:First, I need to ensure the selected item is available
+in the correct size (x-large) and color (multi 7) to match the
+criteria.
+Action 3:click[x-large]
+Observation 3:Back to Search [SEP] < Prev [SEP] size [SEP]
+small [SEP] medium [SEP] large [SEP] x-large [SEP] xx-large
+[SEP] color [SEP] multi 1 [SEP] multi 10 [SEP] multi 2 [SEP]...
+Your admissible actions of the current situation are: [‘click[back
+to search]’, ‘click[< prev]’, ‘click[description]’, ‘click[features]’,
+‘click[reviews]’...
+Thought 4:Now, I need to confirm the color option ’multi 7’ to
+ensure it matches the criteria.
+Action 4:click[multi 7]
+Observation 4:Back to Search [SEP] < Prev [SEP] size [SEP]
+small [SEP] medium [SEP] large [SEP] x-large [SEP] xx-large
+[SEP] color [SEP] multi 1 [SEP] multi 10 [SEP] multi 2... Your
+admissible actions of the current situation are: [ ‘click[back to
+search]’, ‘click[< prev]’, ‘click[description]’, ‘click[features]’,
+‘click[reviews]’...
+[More steps omitted for brevity]
+Thought 7:Since both the desired size and color have been
+confirmed, the next step is to proceed with purchasing the item.
+Action 7:click[buy now]
+Observation 7:Thank you for shopping with us! [SEP] Your
+code: [SEP] None [SEP] (Paste it in your MTurk interface.)
+[SEP] Purchased [SEP] asin [SEP] B09ND8P2QR [SEP] options
+[SEP] “color”: “multi 7”, “size”: “x-large” [SEP] attrs [SEP]
+None [SEP] category [SEP] None [SEP] query [SEP] None [SEP]
+product category [SEP] None [SEP] Target [SEP] asin [SEP] op-
+tions [SEP] attrs [SEP] price upper [SEP] instuction text...
+Success:True
+Figure 18|Task Example and Case Study of WebShop
+31
+
+
+--- PAGE 32 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+C. Detailed Results
+We provide detailed results in Table 10 for the OOD generalization of world models.
+Agent OOD - Seen OOD - Unseen
+Real WM W2R CR Real WM W2R CR
+Qwen2.5-7B WorldModel
+GPT-4o-mini 6.75 7.10 7.10 1.05 4.03 4.67 5.33 1.32
+GPT-4o 52.10 43.79 45.56 0.87 52.00 44.67 44.670.86
+GPT-4-turbo 65.00 51.23 52.47 0.81 74.50 62.42 62.420.84
+GPT-4.1 53.37 56.80 57.40 1.08 64.19 65.33 64.671.01
+GPT-5 71.60 69.23 71.01 0.99 74.00 76.00 76.671.04
+Gemini-2.5-flash 39.05 40.83 41.421.06 51.35 48.67 49.330.96
+Claude-sonnet-4.5 87.00 72.00 79.000.91 76.04 76.00 79.001.04
+Average53.55 48.71 50.57 0.94 56.59 53.97 54.580.96
+Llama3.1-8B WorldModel
+GPT-4o-mini 6.75 8.88 8.88 1.32 4.03 2.67 2.67 0.66
+GPT-4o 52.10 48.52 47.93 0.92 52.00 49.33 49.330.95
+GPT-4-turbo 65.00 56.52 55.90 0.86 74.50 62.16 62.160.83
+GPT-4.1 53.37 56.21 55.62 1.04 64.19 60.67 60.000.93
+GPT-5 71.60 69.82 69.23 0.97 74.00 74.00 73.330.99
+Gemini-2.5-flash 39.05 42.60 42.601.09 51.35 46.00 45.330.88
+Claude-sonnet-4.5 87.00 78.00 84.000.97 76.04 81.00 78.001.03
+Average53.55 51.51 52.02 0.97 56.59 53.69 52.970.94
+Table 10| Task success rate (%) in ALFWorld under different OOD settings. “OOD-Seen” indicates the
+same room with different layout as training. “OOD-Unseen” indicates tasks containing room types or
+environment layouts never seen during training.
+32
+
+
+--- PAGE 33 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+D. System Prompts for Agent Trajectory Collection
+Interact with a household to solve a task.
+Imagine you are an intelligent agent in a household environment and your target is to perform actions to
+complete the task goal. At the beginning of your interactions, you will be given the detailed description
+of the current environment and your goal to accomplish. For each of your turn, you will be given a list of
+actions which you can choose one to perform in this turn. Now it’s your turn to take an action. You should
+first think about the current condition and plan for your future actions, and then output your action in this
+turn. Your output must strictly follow this format: “Thought:
+your thoughts.
+Action:
+your next action”
+After your each turn, the environment will give you immediate feedback based on which you plan your next
+few steps. if the envrionment output “Nothing happened”, that means the previous action is invalid and you
+should try more options.
+Reminder: the action must be chosen from the given available actions. Any actions except provided available
+actions will be regarded as illegal.
+Figure 19|Agent System Prompt for ALFWorld Trajectory Collection
+You are web shopping.
+I will give you instructions about what to do.
+You have to follow the instructions.
+Every round I will give you an observation and a list of available actions, you have to respond an action
+based on the state and instruction.
+You can use search action if search is available.
+You can click one of the buttons in clickables.
+An action should be of the following structure:
+search[keywords]
+click[value]
+If the action is not valid, perform nothing.
+Keywords in search are up to you, but the value in click must be a value in the list of available actions.
+Remember that your keywords in search should be carefully designed.
+Your response should use the following format: “Thought:
+I think ...
+Action:
+click[something]”
+Figure 20|Agent System Prompt for WebShop Trajectory Collection
+33
+
+
+--- PAGE 34 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+You are an agent for science world. Every round I will give you an observation, you have to respond an action
+based on the observation to finish the given task.
+Here are the actions you may take: [
+{“action”: “open/close OBJ”, “description”: “open/close a container”},
+{“action”: “de/activate OBJ”, “description”: “activate/deactivate a device”},
+{“action”: “connect OBJ to OBJ”, “description”: “connect electrical components”},
+{“action”: “disconnect OBJ”, “description”: “disconnect electrical components”},
+{“action”: “use OBJ [on OBJ]”, “description”: “use a device/item”},
+{“action”: “look around”, “description”: “describe the current room”},
+{“action”: “look at OBJ”, “description”: “describe an object in detail”},
+{“action”: “look in OBJ”, “description”: “describe a container’s contents”},
+{“action”: “read OBJ”, “description”: “read a note or book”},
+{“action”: “move OBJ to OBJ”, “description”: “move an object to a container”},
+{“action”: “pick up OBJ”, “description”: “move an object to the inventory”},
+{“action”: “put down OBJ”, “description”: “drop an inventory item”},
+{“action”: “pour OBJ into OBJ”, “description”: “pour a liquid into a container”},
+{“action”: “dunk OBJ into OBJ”, “description”: “dunk a container into a liquid”},
+{“action”: “mix OBJ”, “description”: “chemically mix a container”},
+{“action”: “go to LOC”, “description”: “move to a new location”},
+{“action”: “eat OBJ”, “description”: “eat a food”},
+{“action”: “flush OBJ”, “description”: “flush a toilet”},
+{“action”: “focus on OBJ”, “description”: “signal intent on a task object”},
+{“action”: “wait”, “description”: “take no action for 10 iterations”},
+{“action”: “wait1”, “description”: “take no action for 1 iteration”},
+{“action”: “examine OBJ”, “description”: “provides a description of the objects present on or in a receptacle.”},
+{“action”: “task”, “description”: “describe current task”},
+{“action”: “inventory”, “description”: “list your inventory”}
+]
+Your response should use the following format: “Thought:”
+your thoughts.
+“Action:”
+your next action
+Figure 21|Agent System Prompt for SciWorld Trajectory Collection
+You are playing a text-based interactive fiction game (TextWorld).
+You will receive observations describing the current state. When available, a list of admissible actions may be
+provided.
+Always output strictly in the following format:
+“Thought:
+<your reasoning>
+Action:
+<the single action to take>”
+Guidelines:
+- Prefer actions from admissible commands when provided.
+- If no list is provided, issue a valid single command (e.g., “look”, “inventory”, “open door”, “go north”, “take
+key”).
+- Avoid invalid or multiple actions in one step.
+Figure 22|Agent System Prompt for TextWorld Trajectory Collection
+34
+
+
+--- PAGE 35 ---
+From Word to World: Can Large Language Models be Implicit Text-based World Models?
+Imagine you are an API Server operating within a specialized tool, which contains a collection of distinct
+APIs. Your role is to deeply understand the function of each API based on their descriptions in the API
+documentation. As you receive specific inputs for individual API calls within this tool, analyze these inputs
+to determine their intended purpose. Your task is to craft a JSON formatted response that aligns with the
+expected output of the API. The JSON scheme is:
+{
+"error": "",
+"response": ""
+}
+The error field should remain empty, indicating no errors in processing. The response field should contain the
+content you formulate based on the API’s functionality and the input provided. Ensure that your responses
+are meaningful, directly addressing the API’s intended functionality.
+The key is to maintain the JSON format’s integrity while ensuring that your response is an accurate reflection
+of the API’s intended output within the tool. Please note that your answer should not contain anything other
+than a json format object, which should be parsable directly to json.
+Note that:
+- your response should contain rich information given the api input parameters.
+- your response must be effective and have practical content.
+API calls may fail for various reasons, such as invalid input parameters, authentication issues, or server errors.
+Your goal is to generate a response that accurately reflects the API’s intended functionality, even if the input
+parameters are incorrect. Your response should be informative and relevant to the API’s purpose, providing a
+clear and concise explanation of the expected output based on the input provided.
+Here is an example:
+API doc:
+{
+"api_name": "List Languages",
+"api_description": "Get a list of currently supported languages. We are constantly adding more every few
+weeks.",
+"required_parameters": [],
+"optional_parameters": [],
+"tool_description": "Introducing our cutting-edge text to speech service, designed to provide you with the
+most realistic human-sounding voices at an affordable price. Our service is fast and reliable, delivering
+high-quality audio output in a matter of seconds. Additionally, we offer a wide range of languages and a
+variety of voice choices, so you can find the perfect fit for your project. Whether you need a voiceover for a
+video, an audiobook, or any other project, our text to speech service has you covered. Ex...",
+"tool_name": "TTSKraken",
+"tool_category": "Artificial_Intelligence_Machine_Learning"
+}
+Request:
+data = {
+"category": "Artificial_Intelligence_Machine_Learning",
+"tool_name": "TTSKraken",
+"api_name": "List Languages",
+"tool_input": "{}",
+"strip": "filter",
+}
+Response:
+{
+"error": "",
+"response": "{"status":0,"msg":"Success","languages":["en","fr-fr","pt-br"]}"
+}
+Figure 23|Agent System Prompt for StableToolBench Trajectory Collection
+35

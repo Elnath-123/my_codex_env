@@ -1,0 +1,17 @@
+Excluded from this migration package:
+
+- ~/.codex/auth.json
+- ~/.codex/history.jsonl
+- ~/.codex/session_index.jsonl
+- ~/.codex/sessions/
+- ~/.codex/archived_sessions/
+- ~/.codex/log/
+- ~/.codex/logs_*.sqlite*
+- ~/.codex/state_*.sqlite*
+- ~/.codex/goals_*.sqlite*
+- ~/.codex/memories_*.sqlite*
+- ~/.codex/.tmp/
+- ~/.codex/plugins/.plugin-appserver/
+- ~/.codex/computer-use/Codex Computer Use.app/
+- /Users/lirongqing.8/Documents/paper/.git/
+- .DS_Store files
